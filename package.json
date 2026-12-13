@@ -1,0 +1,11 @@
+{
+  "name": "neexus-rhaya",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Fundação local M0 do produto RHAYA e do orquestrador SHARKIA.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}

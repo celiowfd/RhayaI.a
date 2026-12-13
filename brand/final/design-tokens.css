@@ -1,0 +1,19 @@
+:root {
+  --nx-ink-950: #07111f;
+  --nx-ink-900: #0d1b2a;
+  --nx-slate-500: #718096;
+  --nx-cloud-50: #f5f9fc;
+  --nx-aqua-400: #35e0d0;
+  --nx-violet-400: #9b8cff;
+  --nx-amber-300: #ffd166;
+  --nx-danger-400: #ff6b7a;
+  --nx-font-display: "Space Grotesk", Inter, system-ui, sans-serif;
+  --nx-font-body: Inter, system-ui, sans-serif;
+  --nx-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --nx-radius-sm: 8px;
+  --nx-radius-md: 14px;
+  --nx-radius-lg: 24px;
+  --nx-radius-pill: 999px;
+  --nx-shadow-glow-aqua: 0 0 32px rgba(53, 224, 208, .22);
+  --nx-shadow-soft: 0 12px 40px rgba(7, 17, 31, .18);
+}

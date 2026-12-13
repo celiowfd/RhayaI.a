@@ -1,0 +1,15 @@
+{
+  "meta": {"brand": "NEEXUS / RHAYA", "version": "0.1.0", "status": "proposed"},
+  "color": {
+    "ink-950": "#07111F", "ink-900": "#0D1B2A", "slate-500": "#718096",
+    "cloud-50": "#F5F9FC", "aqua-400": "#35E0D0", "violet-400": "#9B8CFF",
+    "amber-300": "#FFD166", "danger-400": "#FF6B7A"
+  },
+  "font": {
+    "display": "Space Grotesk, Inter, system-ui, sans-serif",
+    "body": "Inter, system-ui, sans-serif",
+    "mono": "JetBrains Mono, ui-monospace, monospace"
+  },
+  "radius": {"sm": "8px", "md": "14px", "lg": "24px", "pill": "999px"},
+  "shadow": {"glow-aqua": "0 0 32px rgba(53,224,208,.22)", "soft": "0 12px 40px rgba(7,17,31,.18)"}
+}
