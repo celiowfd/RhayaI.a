@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RHAYA — Command Center</title>
+    <link rel="stylesheet" href="../../brand/final/design-tokens.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand-lockup"><img src="../../brand/final/logos/rhaya-mark.svg" alt="" /><span>RHAYA</span></div>
+        <span class="connection" aria-label="Status da conexão"><i></i> Local</span>
+      </header>
+
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">NEEXUS / COMMAND CENTER</p>
+          <h1 id="page-title">Olá, eu sou a RHAYA.</h1>
+          <p class="subtitle">Uma presença clara para organizar ideias, tarefas e próximos passos.</p>
+        </div>
+        <aside class="prime-card" aria-label="PRIME, escudeiro da RHAYA">
+          <img src="../../brand/final/logos/prime-mark.svg" alt="" />
+          <div><strong>PRIME</strong><span>Escudeiro atento</span></div>
+        </aside>
+      </section>
+
+      <section class="workspace" aria-label="Conversa com RHAYA">
+        <div class="demo-banner" role="status"><span>DEMO LOCAL</span> Esta conversa usa o mock SHARKIA. Nenhuma ação externa será executada.</div>
+        <div id="messages" class="messages" aria-live="polite" aria-label="Mensagens da conversa">
+          <article class="message assistant"><div class="avatar">R</div><div><p>Como posso ajudar você hoje?</p><small>RHAYA · agora</small></div></article>
+        </div>
+        <form id="chat-form" class="composer">
+          <label for="message">Mensagem</label>
+          <textarea id="message" name="message" rows="2" maxlength="10000" placeholder="Escreva uma mensagem para a RHAYA..." required></textarea>
+          <div class="composer-footer"><span id="status" class="status" role="status">Pronta para conversar</span><button type="submit">Enviar <span aria-hidden="true">↗</span></button></div>
+        </form>
+      </section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

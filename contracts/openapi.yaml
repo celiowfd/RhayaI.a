@@ -1,0 +1,50 @@
+openapi: 3.1.0
+info:
+  title: RHAYA Local API
+  version: 0.1.0
+  description: Contrato M0 local para RHAYA e SHARKIA.
+servers:
+  - url: http://127.0.0.1:8787
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: Serviço disponível
+  /v1/assist:
+    post:
+      operationId: assist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistRequest'
+      responses:
+        '200':
+          description: Resposta mock do SHARKIA
+        '400':
+          description: Payload inválido
+        '413':
+          description: Payload excedeu o limite
+        '415':
+          description: Content-Type não suportado
+components:
+  schemas:
+    AssistRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, message]
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        message:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        context:
+          type: object
+          additionalProperties: false

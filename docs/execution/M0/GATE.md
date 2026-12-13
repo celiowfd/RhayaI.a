@@ -1,10 +1,13 @@
 # M0 — Gate humano
 
-**Estado:** `PENDING`
+**Estado:** `M0_LOCAL_VALIDATED / M1_GATE_PENDING`
 
 O planejamento documental foi aprovado. A implementação de código permanece
 bloqueada até aprovação específica vinculada a um diff de implementação,
 contratos, testes e rollback.
+
+A fundação local M0 foi criada e validada com testes Node, smoke test HTTP e
+revisão de segurança local. Isso não equivale a homologação de produção.
 
 ## Próxima aprovação necessária
 

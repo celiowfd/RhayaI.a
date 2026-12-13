@@ -2,8 +2,11 @@
 
 ## Estado atual
 
- A fundação mínima possui testes Node executados: **2 passaram, 0 falharam,
- exit code 0**. Os testes de aplicação completa permanecem `NOT_RUN`.
+A fundação mínima possui testes Node executados: **2 passaram, 0 falharam,
+exit code 0**. O smoke test local também confirmou `/health=200`, assistência
+mock SHARKIA e rejeição de payload inválido (`400`). A sintaxe Python do
+SHARKIA foi compilada em memória com sucesso. Os testes de aplicação completa
+permanecem `NOT_RUN`.
 
 ## V1 — funcional e contratos
 
