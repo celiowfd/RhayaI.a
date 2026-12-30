@@ -11,7 +11,8 @@ export function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export function isSafeId(value: unknown): value is string {
-  return typeof value === 'string' && SAFE_ID_RE.test(value);
+  // Dot-only ids are collapsed by URL normalization, so they could never be fetched.
+  return typeof value === 'string' && SAFE_ID_RE.test(value) && !/^\.+$/.test(value);
 }
 
 export function correlationId(req: IncomingMessage): string {
@@ -33,11 +34,21 @@ export function json(res: ServerResponse, status: number, body: unknown): void {
 export function parseBody(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {
     let raw = '';
+    let size = 0;
     req.setEncoding('utf8');
-    req.on('data', (chunk: string) => {
-      raw += chunk;
-      if (Buffer.byteLength(raw) > MAX_BODY) reject(new Error('payload_too_large'));
-    });
+    const onData = (chunk: string) => {
+      size += Buffer.byteLength(chunk);
+      if (size <= MAX_BODY) {
+        raw += chunk;
+        return;
+      }
+      // Drop what was buffered and discard the rest of the stream without keeping it.
+      raw = '';
+      req.off('data', onData);
+      req.resume();
+      reject(new Error('payload_too_large'));
+    };
+    req.on('data', onData);
     req.on('end', () => {
       try {
         resolve(JSON.parse(raw || '{}'));

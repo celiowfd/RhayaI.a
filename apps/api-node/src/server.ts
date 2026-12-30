@@ -13,7 +13,6 @@ import {
   isObject,
   isSafeId,
   json,
-  MAX_ID_LENGTH,
   parseBody
 } from './http-utils.js';
 
@@ -41,9 +40,7 @@ export interface AppServerOptions {
 export function validRequest(body: unknown): body is AssistPayload {
   if (!isObject(body)) return false;
   return Boolean(
-    typeof body.request_id === 'string' &&
-      body.request_id.length > 0 &&
-      body.request_id.length <= MAX_ID_LENGTH &&
+    isSafeId(body.request_id) &&
       typeof body.message === 'string' &&
       body.message.trim().length > 0 &&
       body.message.length <= MAX_MESSAGE_LENGTH &&
@@ -248,7 +245,15 @@ export function createAppServer(options: AppServerOptions = {}): Server {
         });
 
         if (!reply.ok) {
-          taskStore.failTask(body.request_id, auth.subject, reply.error);
+          const failed = taskStore.failTask(body.request_id, auth.subject, reply.error);
+          if (failed?.status === 'CANCELLED') {
+            return json(res, 200, {
+              request_id: body.request_id,
+              task_id: failed.task_id,
+              status: failed.status,
+              result: null
+            });
+          }
           return json(res, reply.status, {
             error: reply.error,
             task_id: body.request_id,
@@ -267,7 +272,7 @@ export function createAppServer(options: AppServerOptions = {}): Server {
           status: completed?.status ?? 'COMPLETED',
           orchestrator: completed?.orchestrator ?? 'SHARKIA',
           agent: completed?.agent ?? 'CARCHA',
-          result: completed?.result ?? reply.data.result
+          result: completed ? completed.result : reply.data.result
         });
       }
 
@@ -277,6 +282,7 @@ export function createAppServer(options: AppServerOptions = {}): Server {
       const status = err.message === 'payload_too_large' ? 413 : 400;
       const code =
         err.message === 'payload_too_large' || err.message === 'invalid_json' ? err.message : 'bad_request';
+      if (status === 413) res.setHeader('connection', 'close');
       return json(res, status, { error: code });
     }
   });

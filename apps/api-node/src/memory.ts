@@ -9,6 +9,11 @@ export interface MemoryRecord {
 
 const records = new Map<string, MemoryRecord>();
 
+/** Ids are only unique within a subject, so one subject can never overwrite another's record. */
+export function memoryKey(subject: string, id: string): string {
+  return JSON.stringify([subject, id]);
+}
+
 export function remember({
   id,
   subject,
@@ -36,23 +41,23 @@ export function remember({
     created_at: new Date(now).toISOString(),
     expires_at: new Date(now + retentionMs).toISOString()
   };
-  records.set(id, record);
+  records.set(memoryKey(subject, id), record);
   return record;
 }
 
 export function readMemory(id: string, subject: string, now = Date.now()): MemoryRecord | null {
-  const record = records.get(id);
-  if (!record || record.subject !== subject) return null;
+  const record = records.get(memoryKey(subject, id));
+  if (!record) return null;
   if (Date.parse(record.expires_at) <= now) {
-    records.delete(id);
+    records.delete(memoryKey(subject, id));
     return null;
   }
   return record;
 }
 
 export function forgetMemory(id: string, subject: string): boolean {
-  const record = records.get(id);
-  if (!record || record.subject !== subject) return false;
-  records.delete(id);
+  const record = records.get(memoryKey(subject, id));
+  if (!record) return false;
+  records.delete(memoryKey(subject, id));
   return true;
 }

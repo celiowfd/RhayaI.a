@@ -122,6 +122,7 @@ export function createTaskStore() {
   ): TaskRecord | null {
     const task = tasks.get(id);
     if (!task || task.subject !== subject) return null;
+    if (TERMINAL_STATES.has(task.status)) return task;
     task.status = 'COMPLETED';
     task.orchestrator = orchestrator;
     task.agent = agent;
@@ -134,6 +135,7 @@ export function createTaskStore() {
   function failTask(id: string, subject: string, errorCode: string): TaskRecord | null {
     const task = tasks.get(id);
     if (!task || task.subject !== subject) return null;
+    if (TERMINAL_STATES.has(task.status)) return task;
     task.status = 'FAILED';
     task.error = errorCode;
     task.audit.updated_at = new Date().toISOString();

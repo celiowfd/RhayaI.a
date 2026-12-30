@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { MemoryRecord } from './memory.js';
+import { memoryKey, type MemoryRecord } from './memory.js';
 
 export interface MemoryAuditEvent {
   event: 'memory.created' | 'memory.deleted';
@@ -68,15 +68,15 @@ export class MemoryStore {
       created_at: new Date(now).toISOString(),
       expires_at: new Date(now + retentionMs).toISOString()
     };
-    this.state.records[id] = record;
+    this.state.records[memoryKey(subject, id)] = record;
     this.state.audit.push({ event: 'memory.created', id, subject, at: new Date(now).toISOString() });
     await this.persist();
     return record;
   }
 
   async read(id: string, subject: string, now = Date.now()): Promise<MemoryRecord | null> {
-    const record = this.state.records[id];
-    if (!record || record.subject !== subject) return null;
+    const record = this.state.records[memoryKey(subject, id)];
+    if (!record) return null;
     if (Date.parse(record.expires_at) <= now) {
       await this.forget(id, subject, 'retention');
       return null;
@@ -85,9 +85,9 @@ export class MemoryStore {
   }
 
   async forget(id: string, subject: string, reason = 'user'): Promise<boolean> {
-    const record = this.state.records[id];
-    if (!record || record.subject !== subject) return false;
-    delete this.state.records[id];
+    const record = this.state.records[memoryKey(subject, id)];
+    if (!record) return false;
+    delete this.state.records[memoryKey(subject, id)];
     this.state.audit.push({ event: 'memory.deleted', id, subject, reason, at: new Date().toISOString() });
     await this.persist();
     return true;
