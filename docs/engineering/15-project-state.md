@@ -12,7 +12,7 @@
   - **Persistência:** mantida em memória RAM (`ADR-002` adiado por decisão humana em 2026-12-30).
 - **Estado dos marcos:**
   - **M0 (Fundação local):** `HUMAN_APPROVED` em 2026-12-30 (baseline local); migrado para TS + FastAPI mantendo contratos.
-  - **M1 (Command Center):** `VERIFIED` na nova base `React + Vite + TypeScript` (`tsc`, `vite build`, `4/4` testes Vitest); pendente apenas homologação da nova versão React (`G-M1` atualizado) e E2E Playwright se exigido.
+  - **M1 (Command Center):** `HUMAN_APPROVED` em 2026-12-30 na versão React (Vitest + Playwright/axe; ver `docs/execution/M1/GATE.md`).
   - **M2 (SHARKIA / Model Gateway / Auth):** `IN_PROGRESS` (`FastAPI`, `ModelGateway` mock CARCHA, API TS estrito, `19/19` Node + `4/4` Pytest PASS); faltam adapter LLM real opt-in, auth de produção e decisão futura de `ADR-002`.
   - **M3 (Voz / Sessões mock):** `IMPLEMENTED_UNVERIFIED` como stub protegido por consentimento/sessão.
   - **M4 (Memória local):** `IMPLEMENTED_UNVERIFIED` em módulo isolado; pendente `ADR-002`.

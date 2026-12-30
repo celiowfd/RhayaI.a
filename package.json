@@ -13,6 +13,7 @@
     "build": "npm run build --workspace=@rhaya/api-node && npm run build --workspace=@rhaya/command-center",
     "test:api": "npm run build --workspace=@rhaya/api-node && npm test --workspace=@rhaya/api-node",
     "test:ui": "npm test --workspace=@rhaya/command-center",
+    "test:e2e": "npm run build --workspace=@rhaya/api-node && npm run test:e2e --workspace=@rhaya/command-center",
     "test:sharkia": "node scripts/run-python.mjs -m pytest services/sharkia/test_sharkia.py",
     "test": "npm run test:api && npm run test:ui && npm run test:sharkia",
     "start:api": "npm run build --workspace=@rhaya/api-node && node apps/api-node/dist/src/server.js",

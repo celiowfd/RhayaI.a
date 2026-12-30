@@ -1,6 +1,6 @@
 # M1 — Testes e resultado (React + Vite + TypeScript)
 
-**Atualização:** 2026-12-30 | **Estado:** `VERIFIED` em `apps/command-center` (protótipo anterior homologado; nova UI React aguarda confirmação final `G-M1` / Playwright E2E)
+**Atualização:** 2026-12-30 | **Estado:** `HUMAN_APPROVED` em `apps/command-center` (ver `GATE.md`)
 
 ## Verificado
 
@@ -10,6 +10,7 @@
 - `apps/api-node/test/web-ui.test.ts`: verifica `lang="pt-BR"`, `aria-live="polite"`, `role="status"`, ausência de `dangerouslySetInnerHTML` e ausência de tokens hardcoded.
 - Tokens visuais e assets oficiais copiados para `apps/command-center/public/brand/`.
 
-## Pendente para fechamento completo M1
+## E2E e acessibilidade
 
-- E2E em navegador real (Playwright) e auditoria manual de acessibilidade WCAG 2.2 AA em 360px+.
+- `npm run test:e2e`: 10/10 (desktop e 360px), com axe WCAG 2.2 AA.
+- Não verificado: leitor de tela manual e navegadores além de Chromium.
