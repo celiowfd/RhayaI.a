@@ -1,10 +1,11 @@
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { authenticate, canUse, createAuthenticator } from './auth.mjs';
-import { createTaskStore } from './tasks.mjs';
-import { createSessionStore } from './session-store.mjs';
-import { createSharkiaClient } from './sharkia-client.mjs';
-import { MockAsrAdapter, MockTtsAdapter } from './voice.mjs';
+import { authenticate, canUse, createAuthenticator, type AuthSuccess, type IdentityConfig } from './auth.js';
+import { createTaskStore } from './tasks.js';
+import { createSessionStore } from './session-store.js';
+import { type SessionState } from './sessions.js';
+import { createSharkiaClient, type OrchestrateInput, type SharkiaClientResult } from './sharkia-client.js';
+import { MockAsrAdapter, MockTtsAdapter } from './voice.js';
 import {
   applyCors,
   correlationId,
@@ -14,25 +15,49 @@ import {
   json,
   MAX_ID_LENGTH,
   parseBody
-} from './http-utils.mjs';
+} from './http-utils.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const MAX_MESSAGE_LENGTH = 10000;
 
-export function validRequest(body) {
+export interface AssistPayload {
+  request_id: string;
+  message: string;
+  context?: Record<string, unknown>;
+}
+
+export interface AppServerOptions {
+  identities?: Record<string, IdentityConfig>;
+  devToken?: string;
+  sharkiaUrl?: string;
+  sharkiaInternalToken?: string;
+  sharkiaTimeoutMs?: number;
+  allowedOrigins?: string[];
+  rateLimitWindowMs?: number;
+  rateLimitMax?: number;
+  orchestrate?: (input: OrchestrateInput) => Promise<SharkiaClientResult>;
+}
+
+export function validRequest(body: unknown): body is AssistPayload {
+  if (!isObject(body)) return false;
   return Boolean(
-    body &&
     typeof body.request_id === 'string' &&
-    body.request_id.length > 0 &&
-    body.request_id.length <= MAX_ID_LENGTH &&
-    typeof body.message === 'string' &&
-    body.message.trim().length > 0 &&
-    body.message.length <= MAX_MESSAGE_LENGTH &&
-    (body.context === undefined || isObject(body.context))
+      body.request_id.length > 0 &&
+      body.request_id.length <= MAX_ID_LENGTH &&
+      typeof body.message === 'string' &&
+      body.message.trim().length > 0 &&
+      body.message.length <= MAX_MESSAGE_LENGTH &&
+      (body.context === undefined || isObject(body.context))
   );
 }
 
-function requireAuthAndCap(req, res, authenticateFn, capability, allowRate) {
+function requireAuthAndCap(
+  req: IncomingMessage,
+  res: ServerResponse,
+  authenticateFn: typeof authenticate,
+  capability: string,
+  allowRate: (key: string) => boolean
+): AuthSuccess | null {
   const auth = authenticateFn(req.headers);
   if (!auth.ok) {
     json(res, 401, { error: auth.error });
@@ -49,7 +74,7 @@ function requireAuthAndCap(req, res, authenticateFn, capability, allowRate) {
   return auth;
 }
 
-function requireJsonHeader(req, res) {
+function requireJsonHeader(req: IncomingMessage, res: ServerResponse): boolean {
   if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) {
     json(res, 415, { error: 'content_type_required' });
     return false;
@@ -58,18 +83,21 @@ function requireJsonHeader(req, res) {
 }
 
 /** Create an isolated RHAYA Application API server instance for runtime or tests. */
-export function createAppServer(options = {}) {
-  const authenticateFn = options.identities || options.devToken
-    ? createAuthenticator({ identities: options.identities, devToken: options.devToken })
-    : authenticate;
+export function createAppServer(options: AppServerOptions = {}): Server {
+  const authenticateFn =
+    options.identities || options.devToken
+      ? createAuthenticator({ identities: options.identities, devToken: options.devToken })
+      : authenticate;
   const taskStore = createTaskStore();
   const sessionStore = createSessionStore();
-  const orchestrate = options.orchestrate ?? createSharkiaClient({
-    url: options.sharkiaUrl,
-    internalToken: options.sharkiaInternalToken,
-    timeoutMs: options.sharkiaTimeoutMs
-  });
-  const allowedOrigins = (options.allowedOrigins ?? (process.env.RHAYA_ALLOWED_ORIGINS?.split(',') ?? []))
+  const orchestrate =
+    options.orchestrate ??
+    createSharkiaClient({
+      url: options.sharkiaUrl,
+      internalToken: options.sharkiaInternalToken,
+      timeoutMs: options.sharkiaTimeoutMs
+    });
+  const allowedOrigins = (options.allowedOrigins ?? process.env.RHAYA_ALLOWED_ORIGINS?.split(',') ?? [])
     .map((item) => item.trim())
     .filter(Boolean);
   const allowRate = createRateLimiter({
@@ -85,7 +113,8 @@ export function createAppServer(options = {}) {
     if (!cors.allowed && cors.preflight) return json(res, 403, { error: 'origin_not_allowed' });
     if (cors.preflight) {
       res.writeHead(204);
-      return res.end();
+      res.end();
+      return;
     }
 
     try {
@@ -126,7 +155,7 @@ export function createAppServer(options = {}) {
           try {
             return json(res, 201, sessionStore.openSession(body.session_id, auth.subject));
           } catch (error) {
-            return json(res, 409, { error: error.message });
+            return json(res, 409, { error: (error as Error).message });
           }
         }
 
@@ -143,12 +172,13 @@ export function createAppServer(options = {}) {
           const body = await parseBody(req);
           if (!isObject(body)) return json(res, 400, { error: 'invalid_request' });
           try {
-            const updated = match[2] === 'transition'
-              ? sessionStore.changeSession(match[1], auth.subject, body.state)
-              : sessionStore.consentSessionVoice(match[1], auth.subject, body.enabled);
+            const updated =
+              match[2] === 'transition'
+                ? sessionStore.changeSession(match[1], auth.subject, body.state as SessionState)
+                : sessionStore.consentSessionVoice(match[1], auth.subject, Boolean(body.enabled));
             return updated ? json(res, 200, updated) : json(res, 404, { error: 'not_found' });
           } catch (error) {
-            return json(res, 409, { error: error.message });
+            return json(res, 409, { error: (error as Error).message });
           }
         }
         return json(res, 404, { error: 'not_found' });
@@ -165,7 +195,7 @@ export function createAppServer(options = {}) {
         const session = sessionStore.readSession(body.session_id, auth.subject);
         if (!session) return json(res, 404, { error: 'session_not_found' });
         if (session.state !== 'ACTIVE') return json(res, 409, { error: 'session_not_active' });
-        if (!session.consent?.voice) return json(res, 403, { error: 'voice_consent_required' });
+        if (!session.consent.voice) return json(res, 403, { error: 'voice_consent_required' });
 
         try {
           const result = pathname.endsWith('/asr')
@@ -173,7 +203,7 @@ export function createAppServer(options = {}) {
             : new MockTtsAdapter().synthesize(body.text);
           return json(res, 200, result);
         } catch (error) {
-          return json(res, 400, { error: error.message });
+          return json(res, 400, { error: (error as Error).message });
         }
       }
 
@@ -233,20 +263,20 @@ export function createAppServer(options = {}) {
         });
         return json(res, 200, {
           request_id: body.request_id,
-          task_id: completed.task_id,
-          status: completed.status,
-          orchestrator: completed.orchestrator,
-          agent: completed.agent,
-          result: completed.result
+          task_id: completed?.task_id ?? body.request_id,
+          status: completed?.status ?? 'COMPLETED',
+          orchestrator: completed?.orchestrator ?? 'SHARKIA',
+          agent: completed?.agent ?? 'CARCHA',
+          result: completed?.result ?? reply.data.result
         });
       }
 
       return json(res, 404, { error: 'not_found' });
     } catch (error) {
-      const status = error.message === 'payload_too_large' ? 413 : 400;
-      const code = error.message === 'payload_too_large' || error.message === 'invalid_json'
-        ? error.message
-        : 'bad_request';
+      const err = error as Error;
+      const status = err.message === 'payload_too_large' ? 413 : 400;
+      const code =
+        err.message === 'payload_too_large' || err.message === 'invalid_json' ? err.message : 'bad_request';
       return json(res, status, { error: code });
     }
   });
@@ -254,8 +284,8 @@ export function createAppServer(options = {}) {
 
 const server = createAppServer();
 
-const isMainEntry = Boolean(process.argv[1]) &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+const isMainEntry =
+  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMainEntry && process.env.NODE_ENV !== 'test') {
   server.listen(PORT, '127.0.0.1');

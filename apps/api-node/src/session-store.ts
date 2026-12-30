@@ -1,24 +1,30 @@
-import { createSession, setVoiceConsent, transitionSession } from './sessions.mjs';
+import {
+  createSession,
+  setVoiceConsent,
+  transitionSession,
+  type SessionRecord,
+  type SessionState
+} from './sessions.js';
 
 /** Create an isolated in-memory M3 session store enforcing subject ownership. */
 export function createSessionStore() {
-  const sessions = new Map();
+  const sessions = new Map<string, SessionRecord>();
 
-  function openSession(id, subject) {
+  function openSession(id: string, subject: string): SessionRecord {
     if (sessions.has(id)) throw new Error('session_already_exists');
     const session = createSession({ sessionId: id, subject });
     sessions.set(id, session);
     return session;
   }
 
-  function readSession(id, subject) {
+  function readSession(id: string, subject?: string): SessionRecord | null {
     const current = sessions.get(id);
     if (!current) return null;
     if (subject !== undefined && current.subject !== subject) return null;
     return current;
   }
 
-  function changeSession(id, subject, nextState) {
+  function changeSession(id: string, subject: string, nextState: SessionState): SessionRecord | null {
     const current = sessions.get(id);
     if (!current || current.subject !== subject) return null;
     const next = transitionSession(current, nextState);
@@ -26,7 +32,7 @@ export function createSessionStore() {
     return next;
   }
 
-  function consentSessionVoice(id, subject, enabled) {
+  function consentSessionVoice(id: string, subject: string, enabled: boolean): SessionRecord | null {
     const current = sessions.get(id);
     if (!current || current.subject !== subject) return null;
     const next = setVoiceConsent(current, enabled);

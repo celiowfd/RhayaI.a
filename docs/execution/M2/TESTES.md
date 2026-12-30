@@ -1,17 +1,19 @@
 # M2 — Testes e evidências locais
 
-**Atualização:** 2026-12-29
+**Atualização:** 2026-12-30
 
-## Execução verificada
+## Execução verificada (stack React + Vite + TS + FastAPI)
 
-- `npm run check` -> `exit code 0`
-- `npm test` -> `21/21` testes Node + `4/4` testes Python `unittest`, `exit code 0`
+- `npm run check` (`run-python.mjs` + `tsc --noEmit` em API e UI + `ast.parse` Python) -> `exit code 0`
+- `npm run build` (`tsc -p tsconfig.json` + `vite build`) -> `exit code 0`
+- `npm test`:
+  - `@rhaya/api-node` (`node --test dist/test/*.test.js`): **19/19 PASS**
+  - `@rhaya/command-center` (`vitest run`): **4/4 PASS**
+  - `services/sharkia` (`pytest services/sharkia/test_sharkia.py`): **4/4 PASS**
 
 ## Cenários cobertos
 
-- Fluxo autenticado `POST /v1/assist` -> Python SHARKIA -> mock `CARCHA` -> `GET /v1/tasks/:id`.
-- Idempotência válida e conflito `409` em payload divergente.
-- Negativos de autenticação (`401`), capability insuficiente (`403`) e IDOR entre sujeitos distintos (`404` / `409`).
-- CORS local permitido (`204`) e origem externa negada (`403`).
-- JSON malformado (`400`), Content-Type inválido (`415`), ID inválido (`400`) e rate limit (`429`).
-- Falha segura `503 sharkia_unavailable` + registro `FAILED` quando SHARKIA está fora do ar.
+- Fluxo autenticado Node TS -> FastAPI SHARKIA -> `ModelGateway` (`mock-carcha`) -> `GET /v1/tasks/:id`.
+- Idempotência e conflito `409`; anti-IDOR entre sujeitos (`404`/`409`); capability check (`403`).
+- FastAPI `401` sem token interno, `415` Content-Type inválido, `413` payload > 256 KiB, `400` validação Pydantic.
+- CORS local vs origem externa (`403`), rate limit (`429`) e falha segura `503 sharkia_unavailable`.

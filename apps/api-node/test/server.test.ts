@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validRequest } from '../src/server.mjs';
-import { authenticate, canUse } from '../src/auth.mjs';
-import { createTaskStore } from '../src/tasks.mjs';
+import { validRequest } from '../src/server.js';
+import { authenticate, canUse } from '../src/auth.js';
+import { createTaskStore } from '../src/tasks.js';
 
 test('accepts a bounded RHAYA request', () => {
   assert.equal(validRequest({ request_id: 'm0-1', message: 'olá' }), true);
@@ -40,9 +40,11 @@ test('task store allows cancellation while RUNNING and prevents cross-subject ca
     capability: 'assist:mock',
     correlationId: 'c1'
   });
+  assert.equal(started.conflict, undefined);
+  if (started.conflict) throw new Error('unexpected conflict');
   assert.equal(started.task.status, 'RUNNING');
   assert.equal(store.cancelTask('t-run', 'u2'), null);
   const cancelled = store.cancelTask('t-run', 'u1');
-  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(cancelled?.status, 'CANCELLED');
   assert.equal(store.cancelTask('t-run', 'u1'), null);
 });

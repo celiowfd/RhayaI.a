@@ -1,10 +1,18 @@
-"""SHARKIA CORE local orchestrator boundary (stdlib-only M0-M2 mock)."""
+"""SHARKIA CORE FastAPI orchestrator service (M2 local)."""
 
-from http.server import BaseHTTPRequestHandler, HTTPServer
 import hmac
-import json
 import os
 import re
+import socket
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+import uvicorn
+
+from services.sharkia.gateway import ModelGateway, create_model_gateway
 
 MAX_BODY_BYTES = 256 * 1024
 MAX_ID_LENGTH = 128
@@ -13,58 +21,57 @@ ALLOWED_CAPABILITIES = frozenset({"assist:mock"})
 SAFE_CORRELATION_RE = re.compile(r"^[a-zA-Z0-9._:-]{1,128}$")
 
 
-def _sanitize_correlation_id(value):
+class OrchestrateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str = Field(min_length=1, max_length=MAX_ID_LENGTH)
+    subject: str = Field(min_length=1, max_length=MAX_ID_LENGTH)
+    workspace: str = Field(default="local", min_length=1, max_length=MAX_ID_LENGTH)
+    capability: str = Field(min_length=1, max_length=MAX_ID_LENGTH)
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH)
+    context: dict[str, Any] | None = None
+
+    @field_validator("message")
+    @classmethod
+    def message_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("message_blank")
+        return value
+
+
+def _sanitize_correlation_id(value: str | None) -> str:
     if isinstance(value, str) and SAFE_CORRELATION_RE.match(value):
         return value
     return "sharkia-local"
 
 
-def _valid_orchestrate_payload(payload):
-    if not isinstance(payload, dict):
+def _check_internal_token(provided: str | None, expected_token: str | None) -> bool:
+    if not expected_token:
+        return True
+    if not isinstance(provided, str) or not provided:
         return False
-    req_id = payload.get("request_id")
-    message = payload.get("message")
-    subject = payload.get("subject")
-    capability = payload.get("capability")
-    context = payload.get("context")
-    if not isinstance(req_id, str) or not (1 <= len(req_id) <= MAX_ID_LENGTH):
-        return False
-    if not isinstance(message, str) or not (1 <= len(message.strip()) <= MAX_MESSAGE_LENGTH):
-        return False
-    if not isinstance(subject, str) or not subject:
-        return False
-    if not isinstance(capability, str) or not capability:
-        return False
-    if context is not None and not isinstance(context, dict):
-        return False
-    return True
+    return hmac.compare_digest(expected_token.encode("utf-8"), provided.encode("utf-8"))
 
 
-def _run_mock_carcha(message, request_id):
-    cleaned = " ".join(message.strip().split())
-    preview = cleaned[:240] + ("..." if len(cleaned) > 240 else "")
-    return {
-        "status": "mock",
-        "agent": "CARCHA",
-        "mode": "carcha-mock",
-        "message": f"[CARCHA mock] Solicitacao recebida para planejamento: {preview}",
-        "request_id": request_id,
-    }
-
-
-def orchestrate(payload, correlation_id="sharkia-local"):
-    """Validate orchestration payload, enforce policy allowlist, and delegate to mock CARCHA."""
+def orchestrate(
+    payload: dict[str, Any],
+    correlation_id: str = "sharkia-local",
+    gateway: ModelGateway | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Validate payload, enforce SHARKIA capability policy, and execute via ModelGateway."""
     corr = _sanitize_correlation_id(correlation_id)
-    if not _valid_orchestrate_payload(payload):
+    try:
+        parsed = OrchestrateRequest.model_validate(payload)
+    except Exception:
         return 400, {"error": "invalid_request", "correlation_id": corr}
 
-    capability = payload["capability"]
-    if capability not in ALLOWED_CAPABILITIES:
+    if parsed.capability not in ALLOWED_CAPABILITIES:
         return 403, {"error": "capability_denied", "correlation_id": corr}
 
-    result = _run_mock_carcha(payload["message"], payload["request_id"])
+    active_gateway = gateway or create_model_gateway()
+    result = active_gateway.generate(message=parsed.message, request_id=parsed.request_id)
     return 200, {
-        "task_id": payload["request_id"],
+        "task_id": parsed.request_id,
         "status": "COMPLETED",
         "orchestrator": "SHARKIA",
         "agent": "CARCHA",
@@ -73,82 +80,81 @@ def orchestrate(payload, correlation_id="sharkia-local"):
     }
 
 
-def _check_internal_token(headers, expected_token):
-    if not expected_token:
-        return True
-    provided = headers.get("x-sharkia-internal-token")
-    if not isinstance(provided, str):
-        return False
-    return hmac.compare_digest(expected_token.encode("utf-8"), provided.encode("utf-8"))
+def _json_with_headers(status_code: int, payload: dict[str, Any], corr: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code,
+        content=payload,
+        headers={
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "x-correlation-id": corr,
+        },
+    )
 
 
-def create_sharkia_server(host="127.0.0.1", port=None, internal_token=None):
-    """Build a bounded local HTTP server for SHARKIA."""
-    listen_port = int(os.getenv("PORT", "8788")) if port is None else int(port)
-    expected = os.getenv("SHARKIA_INTERNAL_TOKEN") if internal_token is None else internal_token
+def create_sharkia_app(
+    internal_token: str | None = None,
+    gateway: ModelGateway | None = None,
+) -> FastAPI:
+    """Create a FastAPI SHARKIA instance with strict request, auth, and policy boundaries."""
+    expected_token = os.getenv("SHARKIA_INTERNAL_TOKEN") if internal_token is None else internal_token
+    active_gateway = gateway or create_model_gateway()
+    service = FastAPI(title="SHARKIA CORE", version="0.2.0", docs_url=None, redoc_url=None)
 
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, format, *args):  # noqa: A002
-            return
+    @service.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, _exc: RequestValidationError):
+        corr = _sanitize_correlation_id(request.headers.get("x-correlation-id"))
+        return _json_with_headers(400, {"error": "invalid_request", "correlation_id": corr}, corr)
 
-        def do_GET(self):
-            if self.path == "/health":
-                self._send(200, {"service": "sharkia", "status": "ok"})
-            else:
-                self._send(404, {"error": "not_found"})
+    @service.middleware("http")
+    async def security_and_size_middleware(request: Request, call_next):
+        corr = _sanitize_correlation_id(request.headers.get("x-correlation-id"))
+        if request.url.path == "/internal/orchestrate" and request.method == "POST":
+            if not _check_internal_token(request.headers.get("x-sharkia-internal-token"), expected_token):
+                return _json_with_headers(401, {"error": "unauthorized", "correlation_id": corr}, corr)
 
-        def do_POST(self):
-            corr = _sanitize_correlation_id(self.headers.get("x-correlation-id"))
-            if self.path != "/internal/orchestrate":
-                self._send(404, {"error": "not_found", "correlation_id": corr}, corr)
-                return
-
-            if not _check_internal_token(self.headers, expected):
-                self._send(401, {"error": "unauthorized", "correlation_id": corr}, corr)
-                return
-
-            content_type = str(self.headers.get("content-type", ""))
+            content_type = request.headers.get("content-type", "")
             if not content_type.startswith("application/json"):
-                self._send(415, {"error": "content_type_required", "correlation_id": corr}, corr)
-                return
+                return _json_with_headers(415, {"error": "content_type_required", "correlation_id": corr}, corr)
 
-            try:
-                length = int(self.headers.get("content-length", "0"))
-            except ValueError:
-                self._send(400, {"error": "invalid_content_length", "correlation_id": corr}, corr)
-                return
+            raw = await request.body()
+            if len(raw) > MAX_BODY_BYTES:
+                return _json_with_headers(413, {"error": "payload_too_large", "correlation_id": corr}, corr)
 
-            if length < 0 or length > MAX_BODY_BYTES:
-                self._send(413, {"error": "payload_too_large", "correlation_id": corr}, corr)
-                return
+        response = await call_next(request)
+        response.headers.setdefault("cache-control", "no-store")
+        response.headers.setdefault("x-content-type-options", "nosniff")
+        response.headers.setdefault("x-correlation-id", corr)
+        return response
 
-            raw = self.rfile.read(length)
-            try:
-                payload = json.loads(raw.decode("utf-8") or "{}")
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                self._send(400, {"error": "invalid_json", "correlation_id": corr}, corr)
-                return
+    @service.get("/health")
+    def health() -> dict[str, str]:
+        return {"service": "sharkia", "status": "ok", "framework": "fastapi"}
 
-            status, body = orchestrate(payload, correlation_id=corr)
-            self._send(status, body, corr)
+    @service.post("/internal/orchestrate")
+    def internal_orchestrate(payload: OrchestrateRequest, request: Request):
+        corr = _sanitize_correlation_id(request.headers.get("x-correlation-id"))
+        status_code, body = orchestrate(payload.model_dump(), correlation_id=corr, gateway=active_gateway)
+        return _json_with_headers(status_code, body, corr)
 
-        def _send(self, status, payload, correlation_id=None):
-            body = json.dumps(payload).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            if correlation_id:
-                self.send_header("x-correlation-id", correlation_id)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+    return service
 
-    return HTTPServer((host, listen_port), Handler)
+
+app = create_sharkia_app()
+
+
+def main() -> None:
+    host = "127.0.0.1"
+    port = int(os.getenv("PORT", "8788"))
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind((host, port))
+    sock.listen(128)
+    actual_port = sock.getsockname()[1]
+    print(f"SHARKIA_LISTENING=http://{host}:{actual_port}", flush=True)
+    config = uvicorn.Config(app, host=host, port=actual_port, log_level="warning")
+    uvicorn.Server(config).run(sockets=[sock])
 
 
 if __name__ == "__main__":
-    server = create_sharkia_server()
-    host, actual_port = server.server_address
-    print(f"SHARKIA_LISTENING=http://{host}:{actual_port}", flush=True)
-    server.serve_forever()
+    main()

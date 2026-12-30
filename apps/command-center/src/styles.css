@@ -1,0 +1,170 @@
+* { box-sizing: border-box; }
+::selection { background: var(--rhaya-violet); color: var(--rhaya-text); }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--rhaya-text);
+  background: var(--rhaya-midnight);
+  font-family: var(--nx-font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.shell { max-width: 1120px; margin: auto; padding: 24px clamp(16px, 4vw, 56px) 56px; }
+.topbar, .brand-lockup, .connection, .personas, .rhaya-portrait, .prime-card, .composer-footer {
+  display: flex;
+  align-items: center;
+}
+.topbar { justify-content: space-between; gap: 16px; border-bottom: 1px solid rgba(217, 226, 240, 0.16); padding-bottom: 18px; }
+.brand-lockup { gap: 10px; font: 700 1.05rem var(--nx-font-display); letter-spacing: 0.12em; }
+.connection { gap: 8px; color: var(--rhaya-silver-light); font-size: 0.875rem; }
+.connection i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rhaya-neural-cyan);
+  border: 2px solid var(--rhaya-silver-light);
+}
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding: clamp(32px, 6vw, 64px) 0 32px;
+}
+.hero-copy { max-width: 60ch; }
+.hero h1 {
+  margin: 0 0 12px;
+  font: 700 clamp(2.1rem, 5vw, 3.8rem)/1.05 var(--nx-font-display);
+  letter-spacing: -0.04em;
+}
+.subtitle { margin: 0; color: var(--rhaya-muted); font-size: 1.05rem; line-height: 1.6; }
+.personas { gap: 14px; flex-wrap: wrap; }
+.rhaya-portrait, .prime-card {
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--nx-radius-md);
+  background: #1b1736;
+  border: 1px solid var(--rhaya-violet);
+}
+.rhaya-portrait img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
+.prime-card {
+  background: var(--rhaya-surface);
+  border-color: var(--rhaya-electric-blue);
+}
+.rhaya-portrait strong, .rhaya-portrait span, .prime-card strong, .prime-card span { display: block; }
+.rhaya-portrait strong { color: var(--rhaya-text); font: 600 0.95rem var(--nx-font-display); }
+.prime-card strong { color: var(--rhaya-neural-cyan); font: 600 0.95rem var(--nx-font-display); letter-spacing: 0.08em; }
+.rhaya-portrait span, .prime-card span { margin-top: 3px; color: var(--rhaya-muted); font-size: 0.875rem; }
+
+.workspace {
+  overflow: hidden;
+  border: 1px solid rgba(217, 226, 240, 0.2);
+  border-radius: var(--nx-radius-lg);
+  background: var(--rhaya-surface);
+  box-shadow: var(--nx-shadow-soft);
+}
+.demo-banner {
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(217, 226, 240, 0.14);
+  background: #211a44;
+  color: var(--rhaya-silver-light);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.demo-banner span {
+  margin-right: 10px;
+  color: var(--rhaya-neural-cyan);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(217, 226, 240, 0.12);
+}
+.token-field { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.token-field label { color: var(--rhaya-silver-light); font-size: 0.875rem; }
+.token-field input {
+  min-height: 40px;
+  border: 1px solid rgba(217, 226, 240, 0.28);
+  border-radius: var(--nx-radius-sm);
+  padding: 8px 12px;
+  color: var(--rhaya-text);
+  background: var(--rhaya-midnight);
+  caret-color: var(--rhaya-neural-cyan);
+  font: 0.875rem var(--nx-font-mono);
+}
+.token-field input::placeholder,
+.composer textarea::placeholder { color: var(--rhaya-muted); opacity: 1; }
+.token-field input:focus-visible { outline: 2px solid var(--rhaya-neural-cyan); outline-offset: 2px; }
+.voice-consent { display: flex; align-items: center; gap: 8px; color: var(--rhaya-silver-light); font-size: 0.875rem; cursor: pointer; }
+.voice-consent span { color: var(--rhaya-muted); }
+.voice-consent input { accent-color: var(--rhaya-neural-cyan); width: 18px; height: 18px; }
+
+.messages { min-height: 240px; padding: 24px clamp(16px, 4vw, 36px); display: grid; gap: 18px; }
+.message { display: flex; gap: 14px; max-width: 72ch; }
+.message p { margin: 2px 0 6px; line-height: 1.55; }
+.message small { color: var(--rhaya-muted); font-size: 0.875rem; font-family: var(--nx-font-mono); }
+.avatar {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--rhaya-text);
+  background: var(--rhaya-deep-purple);
+  border: 1px solid var(--rhaya-violet);
+  font-weight: 700;
+}
+.message.user .avatar {
+  color: var(--rhaya-midnight);
+  background: var(--rhaya-neural-cyan);
+  border-color: var(--rhaya-neural-cyan);
+}
+
+.composer { padding: 18px 20px; border-top: 1px solid rgba(217, 226, 240, 0.14); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.composer textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  border: 1px solid rgba(217, 226, 240, 0.28);
+  border-radius: var(--nx-radius-md);
+  padding: 14px;
+  color: var(--rhaya-text);
+  background: var(--rhaya-midnight);
+  caret-color: var(--rhaya-neural-cyan);
+  font: 1rem/1.5 var(--nx-font-body);
+}
+.composer textarea:focus-visible { outline: 2px solid var(--rhaya-neural-cyan); outline-offset: 2px; }
+.composer-footer { justify-content: space-between; gap: 16px; padding-top: 12px; }
+.status { color: var(--rhaya-muted); font-size: 0.875rem; }
+.status.error { color: var(--rhaya-danger); }
+button {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--nx-radius-pill);
+  padding: 11px 22px;
+  color: var(--rhaya-midnight);
+  background: var(--rhaya-neural-cyan);
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 700;
+}
+button:hover { background: var(--rhaya-electric-blue); color: var(--rhaya-midnight); }
+button:focus-visible { outline: 2px solid var(--rhaya-text); outline-offset: 3px; }
+button:disabled { cursor: wait; background: #2c395e; color: var(--rhaya-silver-light); }
+
+@media (max-width: 720px) {
+  .hero { align-items: flex-start; flex-direction: column; }
+  .personas, .rhaya-portrait, .prime-card { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

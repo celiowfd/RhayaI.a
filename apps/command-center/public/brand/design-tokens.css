@@ -1,0 +1,31 @@
+:root {
+  --rhaya-violet: #885bff;
+  --rhaya-electric-blue: #299fff;
+  --rhaya-neural-cyan: #42d9f5;
+  --rhaya-midnight: #101629;
+  --rhaya-deep-purple: #34205c;
+  --rhaya-surface: #171f38;
+  --rhaya-silver-light: #d9e2f0;
+  --rhaya-text: #f4f7ff;
+  --rhaya-muted: #aab8d2;
+  --rhaya-danger: #ff6b7a;
+
+  /* Aliases legados preservados para compatibilidade */
+  --nx-ink-950: var(--rhaya-midnight);
+  --nx-ink-900: var(--rhaya-surface);
+  --nx-slate-500: var(--rhaya-muted);
+  --nx-cloud-50: var(--rhaya-text);
+  --nx-aqua-400: var(--rhaya-neural-cyan);
+  --nx-violet-400: var(--rhaya-violet);
+  --nx-amber-300: var(--rhaya-electric-blue);
+  --nx-danger-400: var(--rhaya-danger);
+
+  --nx-font-display: "Space Grotesk", Inter, system-ui, sans-serif;
+  --nx-font-body: Inter, system-ui, sans-serif;
+  --nx-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --nx-radius-sm: 8px;
+  --nx-radius-md: 14px;
+  --nx-radius-lg: 24px;
+  --nx-radius-pill: 999px;
+  --nx-shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.42);
+}

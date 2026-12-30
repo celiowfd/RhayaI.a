@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSession, expireSession, setVoiceConsent, transitionSession } from '../src/sessions.mjs';
-import { MockAsrAdapter, MockTtsAdapter } from '../src/voice.mjs';
+import { createSession, expireSession, setVoiceConsent, transitionSession } from '../src/sessions.js';
+import { MockAsrAdapter, MockTtsAdapter } from '../src/voice.js';
 
 test('session lifecycle supports active, pause, resume and end', () => {
   let session = createSession({ sessionId: 's1', subject: 'local-user' });
@@ -15,7 +15,7 @@ test('session lifecycle supports active, pause, resume and end', () => {
 });
 
 test('session rejects invalid transitions and consent changes after end', () => {
-  let session = transitionSession(createSession({ sessionId: 's2', subject: 'local-user' }), 'ENDED');
+  const session = transitionSession(createSession({ sessionId: 's2', subject: 'local-user' }), 'ENDED');
   assert.throws(() => transitionSession(session, 'ACTIVE'), /invalid_session_transition/);
   assert.throws(() => setVoiceConsent(session, true), /ended_session/);
 });

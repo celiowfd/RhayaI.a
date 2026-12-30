@@ -1,5 +1,13 @@
 # Changelog documental e técnico
 
+## 2026-12-30 (Lote 2) — Migração para React + Vite + TypeScript e FastAPI
+
+- Criado `apps/command-center` em `React 19 + Vite 6 + TypeScript 5` estrito com testes `Vitest` e `@testing-library/react`; antigo `apps/web` arquivado em `archive/legacy-web/`.
+- Migrado `apps/api-node` de `.mjs` para TypeScript estrito (`src/*.ts`, `test/*.ts`) compilado para `dist/` com `tsc`.
+- Migrado `services/sharkia` para `FastAPI + Pydantic + Uvicorn + Pytest` com `ModelGateway` em `services/sharkia/gateway.py` (adapter `mock-carcha` padrão e falha explícita para provedores não configurados).
+- Atualizados `package.json`, `scripts/run-python.mjs` e `.github/workflows/ci.yml` para `npm run check`, `npm run build` e `npm test`.
+- Persistência mantida em memória RAM (`ADR-002` adiado).
+
 ## 2026-12-30 — Homologação local M0/M1 e autorização da stack alvo
 
 - Registrada aprovação humana de `G-M0` e `G-M1` locais (`M0/GATE.md`, `M1/GATE.md`).

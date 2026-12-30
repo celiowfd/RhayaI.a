@@ -3,14 +3,21 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Fundação local M0-M2 do produto RHAYA e do orquestrador SHARKIA.",
+  "description": "Monorepo local RHAYA (Command Center React+Vite+TS, API Node+TS e SHARKIA FastAPI).",
+  "workspaces": [
+    "apps/command-center",
+    "apps/api-node"
+  ],
   "scripts": {
-    "test": "node --test apps/api-node/test/*.test.mjs && python -B -m unittest services/sharkia/test_sharkia.py",
-    "test:node": "node --test apps/api-node/test/*.test.mjs",
-    "test:python": "python -B -m unittest services/sharkia/test_sharkia.py",
-    "check": "node --check apps/api-node/src/server.mjs && node --check apps/api-node/src/auth.mjs && node --check apps/api-node/src/tasks.mjs && node --check apps/api-node/src/sharkia-client.mjs && node --check apps/api-node/src/http-utils.mjs && node --check apps/api-node/src/sessions.mjs && node --check apps/api-node/src/session-store.mjs && node --check apps/api-node/src/memory.mjs && node --check apps/api-node/src/memory-store.mjs && node --check apps/api-node/src/voice.mjs && node --check apps/web/app.js && python -B -c \"import ast, pathlib; [ast.parse(p.read_text(encoding='utf-8'), filename=str(p)) for p in [pathlib.Path('services/sharkia/app.py'), pathlib.Path('services/sharkia/test_sharkia.py')]]\"",
-    "start:api": "node apps/api-node/src/server.mjs",
-    "start:sharkia": "python -B services/sharkia/app.py"
+    "check": "node --check scripts/run-python.mjs && npm run typecheck --workspace=@rhaya/api-node && npm run typecheck --workspace=@rhaya/command-center && node scripts/run-python.mjs -c \"import ast, pathlib; [ast.parse(p.read_text(encoding='utf-8'), filename=str(p)) for p in pathlib.Path('services/sharkia').glob('*.py')]\"",
+    "build": "npm run build --workspace=@rhaya/api-node && npm run build --workspace=@rhaya/command-center",
+    "test:api": "npm run build --workspace=@rhaya/api-node && npm test --workspace=@rhaya/api-node",
+    "test:ui": "npm test --workspace=@rhaya/command-center",
+    "test:sharkia": "node scripts/run-python.mjs -m pytest services/sharkia/test_sharkia.py",
+    "test": "npm run test:api && npm run test:ui && npm run test:sharkia",
+    "start:api": "npm run build --workspace=@rhaya/api-node && node apps/api-node/dist/src/server.js",
+    "start:sharkia": "node scripts/run-python.mjs -m uvicorn services.sharkia.app:app --host 127.0.0.1 --port 8788",
+    "start:ui": "npm run dev --workspace=@rhaya/command-center"
   },
   "engines": { "node": ">=20" }
 }

@@ -1,16 +1,16 @@
 # M2 — SHARKIA, identidade e primeiro fluxo autorizado
 
-**Atualização:** 2026-12-29 | **Estado:** `IN_PROGRESS` (protótipo local endurecido e verificado; faltam Model Gateway LLM, auth de produção e ADR-002)
+**Atualização:** 2026-12-30 | **Estado:** `IN_PROGRESS` (API TS estrito + FastAPI + `ModelGateway` mock verificados; persistência em RAM por adiamento do ADR-002)
 
 ## Entregue e verificado localmente
 
-- `apps/api-node/src/auth.mjs`: autenticação dev server-side com `timingSafeEqual` e capability checks (`canUse`).
-- `apps/api-node/src/tasks.mjs`: estados `PENDING -> VALIDATING -> RUNNING -> COMPLETED | FAILED | CANCELLED`, idempotência por hash SHA-256 (`409 idempotency_conflict`), ownership anti-IDOR e auditoria.
-- `apps/api-node/src/sharkia-client.mjs` + `services/sharkia/app.py`: integração HTTP local Node -> Python SHARKIA (`POST /internal/orchestrate`), policy allowlist (`assist:mock`), delegação mock para `CARCHA`, token interno opcional e tratamento seguro `503`.
-- `apps/api-node/src/http-utils.mjs` + `server.mjs`: validação estrita de IDs, `415`, `400`, `413`, CORS local restrito (`403` em origem externa), rate limiting (`429`) e proteção contra crashes em JSON malformado.
+- `apps/api-node/src/*.ts`: código migrado para TypeScript estrito (`auth.ts`, `tasks.ts`, `sharkia-client.ts`, `http-utils.ts`, `session-store.ts`, `sessions.ts`, `voice.ts`, `memory.ts`, `memory-store.ts`, `server.ts`).
+- `services/sharkia/app.py` + `gateway.py`: serviço **FastAPI** com `Pydantic` (`extra="forbid"`), token interno (`hmac.compare_digest`), policy allowlist (`assist:mock`), `ModelGateway` (`MockCarchaProvider`) e tratamento `400`/`401`/`403`/`413`/`415`.
+- Suítes automatizadas: `node --test` (`19/19`) e `pytest` (`4/4`) integrando Node TS -> FastAPI SHARKIA -> mock CARCHA.
 
 ## Pendente antes do gate G-M2 completo
 
-- Decidir e aprovar `ADR-002-persistence.md` (SQLite bootstrap vs PostgreSQL + pgvector).
-- Implementar Model Gateway com adapters de LLM reais, budgets/limites e avaliação.
-- Substituir token estático de dev por autenticação real + RBAC/ABAC persistido.
+- Conector LLM real opt-in no `ModelGateway` (com limites de tokens/custo/timeout e fallback).
+- Fluxo de aprovação explícita `WAITING_APPROVAL -> POST /v1/tasks/{taskId}/approvals`.
+- Decisão futura de persistência (`ADR-002-persistence.md`) quando sair do modo memória RAM.
+- Provedor de identidade real para produção.

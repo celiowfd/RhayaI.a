@@ -1,54 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import * as serverModule from '../src/server.mjs';
+import { createAppServer } from '../src/server.js';
+import { startFastApiSharkia } from './sharkia-fixture.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, '../../..');
-const sharkiaPath = path.join(repoRoot, 'services', 'sharkia', 'app.py');
-
-async function startPythonSharkia() {
-  return new Promise((resolve, reject) => {
-    const proc = spawn('python', [sharkiaPath], {
-      env: { ...process.env, PORT: '0', SHARKIA_INTERNAL_TOKEN: 'internal-test-secret' },
-      stdio: ['ignore', 'pipe', 'pipe']
-    });
-    let output = '';
-    const timer = setTimeout(() => {
-      proc.kill();
-      reject(new Error(`Timeout starting SHARKIA: ${output}`));
-    }, 5000);
-
-    proc.stdout.on('data', (chunk) => {
-      output += chunk.toString('utf8');
-      const match = output.match(/SHARKIA_LISTENING=(http:\/\/127\.0\.0\.1:\d+)/);
-      if (match) {
-        clearTimeout(timer);
-        resolve({ proc, url: match[1] });
-      }
-    });
-    proc.stderr.on('data', (chunk) => {
-      output += chunk.toString('utf8');
-    });
-    proc.on('exit', (code) => {
-      clearTimeout(timer);
-      reject(new Error(`SHARKIA exited early (${code}): ${output}`));
-    });
+test('Node API integrates with FastAPI SHARKIA mock CARCHA and enforces M2 security controls', async (t) => {
+  const sharkia = await startFastApiSharkia(import.meta.url, {
+    SHARKIA_INTERNAL_TOKEN: 'internal-test-secret'
   });
-}
-
-test('createAppServer factory exists and isolates instances', () => {
-  assert.equal(typeof serverModule.createAppServer, 'function');
-});
-
-test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 security controls', async (t) => {
-  assert.equal(typeof serverModule.createAppServer, 'function');
-  const sharkia = await startPythonSharkia();
   t.after(() => sharkia.proc.kill());
 
-  const app = serverModule.createAppServer({
+  const app = createAppServer({
     sharkiaUrl: `${sharkia.url}/internal/orchestrate`,
     sharkiaInternalToken: 'internal-test-secret',
     rateLimitMax: 20,
@@ -71,33 +32,38 @@ test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 securi
     }
   });
 
-  await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
   t.after(async () => {
     app.closeAllConnections?.();
-    await new Promise((resolve) => app.close(resolve));
+    await new Promise<void>((resolve) => app.close(() => resolve()));
   });
-  const base = `http://127.0.0.1:${app.address().port}`;
+  const addr = app.address();
+  if (!addr || typeof addr === 'string') throw new Error('invalid_address');
+  const base = `http://127.0.0.1:${addr.port}`;
 
-  // 1. Real Node -> Python SHARKIA -> mock CARCHA flow
   const assistRes = await fetch(`${base}/v1/assist`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-rhaya-dev-token': 'user-a-token' },
     body: JSON.stringify({ request_id: 'req-carcha-1', message: 'Planejar dia' })
   });
   assert.equal(assistRes.status, 200);
-  const assistData = await assistRes.json();
+  const assistData = (await assistRes.json()) as {
+    agent: string;
+    orchestrator: string;
+    result: { status: string; provider: string };
+  };
   assert.equal(assistData.agent, 'CARCHA');
   assert.equal(assistData.orchestrator, 'SHARKIA');
   assert.equal(assistData.result.status, 'mock');
+  assert.equal(assistData.result.provider, 'mock-carcha');
 
-  // 2. Idempotency: same request_id + same payload returns same task; different payload returns 409
   const replay = await fetch(`${base}/v1/assist`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-rhaya-dev-token': 'user-a-token' },
     body: JSON.stringify({ request_id: 'req-carcha-1', message: 'Planejar dia' })
   });
   assert.equal(replay.status, 200);
-  assert.equal((await replay.json()).idempotent, true);
+  assert.equal(((await replay.json()) as { idempotent: boolean }).idempotent, true);
 
   const conflict = await fetch(`${base}/v1/assist`, {
     method: 'POST',
@@ -106,7 +72,6 @@ test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 securi
   });
   assert.equal(conflict.status, 409);
 
-  // 3. Anti-IDOR: user-b cannot read user-a task or session
   const foreignTask = await fetch(`${base}/v1/tasks/req-carcha-1`, {
     headers: { 'x-rhaya-dev-token': 'user-b-token' }
   });
@@ -122,7 +87,6 @@ test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 securi
   });
   assert.equal(foreignSession.status, 404);
 
-  // 4. Capability check: limited token denied assist:mock and sessions:manage
   const forbiddenAssist = await fetch(`${base}/v1/assist`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-rhaya-dev-token': 'limited-token' },
@@ -130,7 +94,6 @@ test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 securi
   });
   assert.equal(forbiddenAssist.status, 403);
 
-  // 5. Malformed JSON on /v1/sessions returns 400 safely (no process crash)
   const badJsonSession = await fetch(`${base}/v1/sessions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-rhaya-dev-token': 'user-a-token' },
@@ -138,13 +101,12 @@ test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 securi
   });
   assert.equal(badJsonSession.status, 400);
 
-  // 6. CORS allows localhost/127.0.0.1 and rejects external origin
   const localPreflight = await fetch(`${base}/v1/assist`, {
     method: 'OPTIONS',
-    headers: { origin: 'http://127.0.0.1:4173', 'access-control-request-method': 'POST' }
+    headers: { origin: 'http://127.0.0.1:5173', 'access-control-request-method': 'POST' }
   });
   assert.equal(localPreflight.status, 204);
-  assert.equal(localPreflight.headers.get('access-control-allow-origin'), 'http://127.0.0.1:4173');
+  assert.equal(localPreflight.headers.get('access-control-allow-origin'), 'http://127.0.0.1:5173');
 
   const evilPreflight = await fetch(`${base}/v1/assist`, {
     method: 'OPTIONS',
@@ -153,7 +115,6 @@ test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 securi
   assert.equal(evilPreflight.status, 403);
   assert.equal(evilPreflight.headers.get('access-control-allow-origin'), null);
 
-  // 7. Voice endpoint requires ACTIVE session owned by subject AND voice consent === true
   const voiceBlocked = await fetch(`${base}/v1/voice/asr`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-rhaya-dev-token': 'user-a-token' },
@@ -166,6 +127,7 @@ test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 securi
     headers: { 'content-type': 'application/json', 'x-rhaya-dev-token': 'user-a-token' },
     body: JSON.stringify({ state: 'ACTIVE' })
   });
+
   const voiceNoConsent = await fetch(`${base}/v1/voice/asr`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-rhaya-dev-token': 'user-a-token' },
@@ -180,7 +142,6 @@ test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 securi
   });
   assert.equal(ttsNoConsent.status, 403);
 
-  // 8. Duplicate session, missing content-type, invalid task id, and cross-user cancel
   const dupSession = await fetch(`${base}/v1/sessions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-rhaya-dev-token': 'user-a-token' },
@@ -208,18 +169,19 @@ test('Node API integrates with Python SHARKIA mock CARCHA and enforces M2 securi
 });
 
 test('Node API returns safe 503 when SHARKIA is unreachable and enforces rate limit', async (t) => {
-  assert.equal(typeof serverModule.createAppServer, 'function');
-  const app = serverModule.createAppServer({
+  const app = createAppServer({
     sharkiaUrl: 'http://127.0.0.1:1/internal/orchestrate',
     sharkiaTimeoutMs: 300,
     rateLimitMax: 2
   });
-  await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
   t.after(async () => {
     app.closeAllConnections?.();
-    await new Promise((resolve) => app.close(resolve));
+    await new Promise<void>((resolve) => app.close(() => resolve()));
   });
-  const base = `http://127.0.0.1:${app.address().port}`;
+  const addr = app.address();
+  if (!addr || typeof addr === 'string') throw new Error('invalid_address');
+  const base = `http://127.0.0.1:${addr.port}`;
   const headers = { 'content-type': 'application/json', 'x-rhaya-dev-token': 'rhaya-local-dev' };
 
   const first = await fetch(`${base}/v1/assist`, {
@@ -228,15 +190,16 @@ test('Node API returns safe 503 when SHARKIA is unreachable and enforces rate li
     body: JSON.stringify({ request_id: 'fail-1', message: 'oi' })
   });
   assert.equal(first.status, 503);
-  const firstBody = await first.json();
+  const firstBody = (await first.json()) as { error: string };
   assert.equal(firstBody.error, 'sharkia_unavailable');
 
-  // Verify failed task was recorded safely without stack trace
-  const second = await fetch(`${base}/v1/tasks/fail-1`, { headers: { 'x-rhaya-dev-token': 'rhaya-local-dev' } });
+  const second = await fetch(`${base}/v1/tasks/fail-1`, {
+    headers: { 'x-rhaya-dev-token': 'rhaya-local-dev' }
+  });
   assert.equal(second.status, 200);
-  assert.equal((await second.json()).status, 'FAILED');
+  const secondBody = (await second.json()) as { status: string };
+  assert.equal(secondBody.status, 'FAILED');
 
-  // Third request hits rateLimitMax: 2
   const limited = await fetch(`${base}/v1/assist`, {
     method: 'POST',
     headers,

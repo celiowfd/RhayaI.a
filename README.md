@@ -1,37 +1,36 @@
 # NEEXUS / RHAYA
 
-Fundação local M0–M2 do produto RHAYA e do orquestrador SHARKIA sob governança
-`MASTER-PROMPT.md` (GTG 3.1.0).
+Monorepo local do produto RHAYA e do orquestrador SHARKIA sob governança
+`MASTER-PROMPT.md` (GTG 3.1.0), utilizando a stack alvo:
 
-## Estado
-
-`VERIFIED` apenas para o protótipo local zero-dependências (API Node + SHARKIA
-Python + UI HTML estática). Aprovação humana (`G-M0`/`G-M1`/`G-M2`), stack alvo
-React/Vite/TS + FastAPI, ADR-002 de banco, integrações externas e deploy
-permanecem pendentes.
+- `apps/command-center`: **React + Vite + TypeScript** estrito + Vitest
+- `apps/api-node`: **Node.js + TypeScript** estrito
+- `services/sharkia`: **Python + FastAPI + Pydantic + Uvicorn** + Pytest
+- Persistência mantida em memória RAM (`ADR-002` adiado por decisão humana)
 
 ## Executar localmente
 
-Requisitos: Node.js >= 20 e Python 3.x.
+Requisitos: Node.js >= 20 e Python 3.x (com venv em `services/sharkia/.venv`).
 
 ```powershell
-# Terminal 1 — Orquestrador SHARKIA (127.0.0.1:8788)
+# Terminal 1 — Orquestrador SHARKIA FastAPI (127.0.0.1:8788)
 npm run start:sharkia
 
-# Terminal 2 — Application API Node (127.0.0.1:8787)
+# Terminal 2 — Application API Node+TS (127.0.0.1:8787)
 npm run start:api
 
-# Terminal 3 — UI local (ex.: porta 4173)
-python -m http.server 4173
+# Terminal 3 — Command Center React+Vite (127.0.0.1:5173)
+npm run start:ui
 ```
 
-Abra `http://127.0.0.1:4173/apps/web/` e informe o token dev configurado em
+Abra `http://127.0.0.1:5173` e informe o token dev configurado em
 `RHAYA_DEV_TOKEN` (padrão local fora de produção: `rhaya-local-dev`).
 
-## Verificação
+## Verificação completa (Duplo Verde)
 
 ```powershell
 npm run check
+npm run build
 npm test
 ```
 
