@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { authenticate, canUse, createAuthenticator, type AuthSuccess, type IdentityConfig } from './auth.js';
-import { createTaskStore } from './tasks.js';
+import { createTaskStore, type TaskRecord } from './tasks.js';
 import { createSessionStore } from './session-store.js';
 import { type SessionState } from './sessions.js';
 import { createSharkiaClient, type OrchestrateInput, type SharkiaClientResult } from './sharkia-client.js';
@@ -34,6 +34,7 @@ export interface AppServerOptions {
   allowedOrigins?: string[];
   rateLimitWindowMs?: number;
   rateLimitMax?: number;
+  approvalTtlMs?: number;
   orchestrate?: (input: OrchestrateInput) => Promise<SharkiaClientResult>;
 }
 
@@ -46,6 +47,19 @@ export function validRequest(body: unknown): body is AssistPayload {
       body.message.length <= MAX_MESSAGE_LENGTH &&
       (body.context === undefined || isObject(body.context))
   );
+}
+
+/** Public shape of a task in assist and approval responses. */
+function taskView(task: TaskRecord) {
+  return {
+    request_id: task.task_id,
+    task_id: task.task_id,
+    status: task.status,
+    orchestrator: task.orchestrator,
+    agent: task.agent,
+    result: task.result,
+    ...(task.approval ? { requires_approval: true, approval: task.approval } : {})
+  };
 }
 
 function requireAuthAndCap(
@@ -85,7 +99,7 @@ export function createAppServer(options: AppServerOptions = {}): Server {
     options.identities || options.devToken
       ? createAuthenticator({ identities: options.identities, devToken: options.devToken })
       : authenticate;
-  const taskStore = createTaskStore();
+  const taskStore = createTaskStore({ approvalTtlMs: options.approvalTtlMs });
   const sessionStore = createSessionStore();
   const orchestrate =
     options.orchestrate ??
@@ -101,6 +115,38 @@ export function createAppServer(options: AppServerOptions = {}): Server {
     windowMs: options.rateLimitWindowMs ?? 60_000,
     max: options.rateLimitMax ?? 60
   });
+
+  /** Run one orchestration for a RUNNING task and write the matching response. */
+  async function execute(res: ServerResponse, input: OrchestrateInput): Promise<void> {
+    const { requestId, subject } = input;
+    const reply = await orchestrate(input);
+
+    if (!reply.ok) {
+      const failed = taskStore.failTask(requestId, subject, reply.error);
+      if (failed?.status === 'CANCELLED') return json(res, 200, taskView(failed));
+      return json(res, reply.status, { error: reply.error, task_id: requestId, status: 'FAILED' });
+    }
+
+    if (reply.data.status === 'WAITING_APPROVAL') {
+      // A request that was already approved must never be parked again.
+      if (input.approved) {
+        taskStore.failTask(requestId, subject, 'approval_not_honored');
+        return json(res, 502, { error: 'approval_not_honored', task_id: requestId, status: 'FAILED' });
+      }
+      const waiting = taskStore.awaitApproval(requestId, subject, reply.data.message ?? '', {
+        message: input.message,
+        context: input.context
+      });
+      return json(res, waiting?.status === 'WAITING_APPROVAL' ? 202 : 200, waiting ? taskView(waiting) : {});
+    }
+
+    const completed = taskStore.completeTask(requestId, subject, {
+      orchestrator: reply.data.orchestrator ?? 'SHARKIA',
+      agent: reply.data.agent ?? 'CARCHA',
+      result: reply.data.result
+    });
+    return json(res, 200, completed ? taskView(completed) : {});
+  }
 
   return createServer(async (req, res) => {
     const corrId = correlationId(req);
@@ -222,57 +268,49 @@ export function createAppServer(options: AppServerOptions = {}): Server {
         });
         if (started.conflict) return json(res, 409, { error: started.conflict });
         if (started.idempotent) {
-          const existing = started.task;
-          return json(res, existing.status === 'FAILED' ? 503 : 200, {
-            request_id: body.request_id,
-            task_id: existing.task_id,
-            status: existing.status,
-            orchestrator: existing.orchestrator,
-            agent: existing.agent,
-            result: existing.result,
-            idempotent: true
-          });
+          const existing = taskStore.getTask(body.request_id, auth.subject) ?? started.task;
+          const status = existing.status === 'FAILED' ? 503 : existing.status === 'WAITING_APPROVAL' ? 202 : 200;
+          return json(res, status, { ...taskView(existing), idempotent: true });
         }
 
-        const reply = await orchestrate({
-          requestId: body.request_id,
-          subject: auth.subject,
-          workspace: auth.workspace,
-          capability: 'assist:mock',
-          message: body.message,
-          context: body.context,
-          correlationId: corrId
-        });
-
-        if (!reply.ok) {
-          const failed = taskStore.failTask(body.request_id, auth.subject, reply.error);
-          if (failed?.status === 'CANCELLED') {
-            return json(res, 200, {
-              request_id: body.request_id,
-              task_id: failed.task_id,
-              status: failed.status,
-              result: null
-            });
+        return await execute(
+          res,
+          {
+            requestId: body.request_id,
+            subject: auth.subject,
+            workspace: auth.workspace,
+            capability: 'assist:mock',
+            message: body.message,
+            context: body.context,
+            correlationId: corrId
           }
-          return json(res, reply.status, {
-            error: reply.error,
-            task_id: body.request_id,
-            status: 'FAILED'
-          });
-        }
+        );
+      }
 
-        const completed = taskStore.completeTask(body.request_id, auth.subject, {
-          orchestrator: reply.data.orchestrator ?? 'SHARKIA',
-          agent: reply.data.agent ?? 'CARCHA',
-          result: reply.data.result
-        });
-        return json(res, 200, {
-          request_id: body.request_id,
-          task_id: completed?.task_id ?? body.request_id,
-          status: completed?.status ?? 'COMPLETED',
-          orchestrator: completed?.orchestrator ?? 'SHARKIA',
-          agent: completed?.agent ?? 'CARCHA',
-          result: completed ? completed.result : reply.data.result
+      const approval = pathname.match(/^\/v1\/tasks\/([^/]+)\/approvals$/);
+      if (req.method === 'POST' && approval) {
+        const auth = requireAuthAndCap(req, res, authenticateFn, 'tasks:approve', allowRate);
+        if (!auth) return;
+        if (!isSafeId(approval[1])) return json(res, 400, { error: 'invalid_task_id' });
+        if (!requireJsonHeader(req, res)) return;
+        const body = await parseBody(req);
+        if (!isObject(body) || (body.decision !== 'approve' && body.decision !== 'reject')) {
+          return json(res, 400, { error: 'invalid_decision' });
+        }
+        const outcome = taskStore.decideApproval(approval[1], auth.subject, body.decision);
+        if (outcome.error !== undefined) {
+          return json(res, outcome.error === 'not_found' ? 404 : 409, { error: outcome.error });
+        }
+        if (body.decision === 'reject') return json(res, 200, taskView(outcome.task));
+        return await execute(res, {
+          requestId: outcome.task.task_id,
+          subject: auth.subject,
+          workspace: outcome.task.workspace,
+          capability: 'assist:mock',
+          message: outcome.input.message,
+          context: outcome.input.context,
+          correlationId: corrId,
+          approved: true
         });
       }
 

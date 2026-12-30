@@ -13,11 +13,11 @@
 - **Estado dos marcos:**
   - **M0 (Fundação local):** `HUMAN_APPROVED` em 2026-12-30 (baseline local); migrado para TS + FastAPI mantendo contratos.
   - **M1 (Command Center):** `HUMAN_APPROVED` em 2026-12-30 na versão React (Vitest + Playwright/axe; ver `docs/execution/M1/GATE.md`).
-  - **M2 (SHARKIA / Model Gateway / Auth):** `IN_PROGRESS` (`FastAPI`, `ModelGateway` mock CARCHA, API TS estrito, `19/19` Node + `4/4` Pytest PASS); faltam adapter LLM real opt-in, auth de produção e decisão futura de `ADR-002`.
+  - **M2 (SHARKIA / Model Gateway / Auth):** `IN_PROGRESS` (aprovação `WAITING_APPROVAL` e adaptador Claude opt-in verificados localmente; faltam validar `ADR-003`, testar a API real, auth de produção e `ADR-002`).
   - **M3 (Voz / Sessões mock):** `IMPLEMENTED_UNVERIFIED` como stub protegido por consentimento/sessão.
   - **M4 (Memória local):** `IMPLEMENTED_UNVERIFIED` em módulo isolado; pendente `ADR-002`.
   - **M5–M10:** `PENDING` / `NOT_STARTED`.
 - **Obsidian:** `SYNC_PENDING` (`D:\CWFD\Obsidian\CFWD Obisidian` não acessado).
 - **Space_CFWD:** todos os itens permanecem `NOT_IMPORTED`.
 - **Hostinger / Deploy:** `UNKNOWN` / `BLOCKED` (produção bloqueada).
-- **Próxima ação:** revisar diff da migração TS/React/FastAPI, decidir commit local e definir o próximo incremento M2 (conector LLM real opt-in, fluxo `WAITING_APPROVAL -> approvals` ou `ADR-002`).
+- **Próxima ação:** revisar e fazer merge da branch `feat/m2-stack-ts-fastapi`, validar `ADR-003` e fazer o teste com a API real.

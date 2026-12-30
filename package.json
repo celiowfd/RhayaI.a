@@ -14,11 +14,11 @@
     "test:api": "npm run build --workspace=@rhaya/api-node && npm test --workspace=@rhaya/api-node",
     "test:ui": "npm test --workspace=@rhaya/command-center",
     "test:e2e": "npm run build --workspace=@rhaya/api-node && npm run test:e2e --workspace=@rhaya/command-center",
-    "test:sharkia": "node scripts/run-python.mjs -m pytest services/sharkia/test_sharkia.py",
+    "test:sharkia": "node scripts/run-python.mjs -m pytest services/sharkia",
     "test": "npm run test:api && npm run test:ui && npm run test:sharkia",
     "start:api": "npm run build --workspace=@rhaya/api-node && node apps/api-node/dist/src/server.js",
     "start:sharkia": "node scripts/run-python.mjs -m uvicorn services.sharkia.app:app --host 127.0.0.1 --port 8788",
     "start:ui": "npm run dev --workspace=@rhaya/command-center"
   },
-  "engines": { "node": ">=20" }
+  "engines": { "node": "^22.22.2 || ^24.15.0 || >=26.0.0" }
 }

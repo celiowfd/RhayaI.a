@@ -29,6 +29,7 @@ const DEFAULT_CAPABILITIES = [
   'assist:mock',
   'tasks:read',
   'tasks:cancel',
+  'tasks:approve',
   'sessions:manage',
   'voice:mock'
 ];

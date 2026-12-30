@@ -15,7 +15,9 @@ export interface AssistResponse {
     status?: string;
     message?: string;
     provider?: string;
-  };
+    fallback_reason?: string;
+  } | null;
+  approval?: { prompt: string; expires_at: string };
   error?: string;
 }
 
@@ -34,10 +36,17 @@ export function buildAssistPayload(message: string, requestId: string): AssistRe
 export function formatAssistantLabel(data: AssistResponse): string {
   const agent = data.agent || 'CARCHA';
   const taskId = data.task_id ? ` · task ${data.task_id}` : '';
-  return `RHAYA via SHARKIA/${agent} (mock)${taskId}`;
+  const source =
+    data.result?.status === 'llm'
+      ? 'Claude'
+      : data.result?.fallback_reason
+        ? `mock · fallback: ${data.result.fallback_reason}`
+        : 'mock';
+  return `RHAYA via SHARKIA/${agent} (${source})${taskId}`;
 }
 
 export function resolveApiErrorMessage(status: number, errorCode?: string): string {
+  if (errorCode === 'approval_expired') return 'A aprovação expirou. Envie a mensagem novamente.';
   if (status === 401) return 'Informe um token local de desenvolvimento válido para consultar a API.';
   if (status === 403) return 'Capacidade não autorizada para esta operação.';
   if (status === 429) return 'Limite local de requisições atingido; aguarde um momento.';
@@ -70,6 +79,21 @@ export async function postAssist(message: string, devToken: string): Promise<Ass
     method: 'POST',
     headers: buildAuthHeaders(devToken),
     body: JSON.stringify(buildAssistPayload(message, crypto.randomUUID()))
+  });
+  const data = (await response.json().catch(() => ({}))) as AssistResponse;
+  if (!response.ok) throw new ApiHttpError(response.status, data.error);
+  return data;
+}
+
+export async function decideApproval(
+  taskId: string,
+  decision: 'approve' | 'reject',
+  devToken: string
+): Promise<AssistResponse> {
+  const response = await fetch(`${API_BASE_URL}/v1/tasks/${encodeURIComponent(taskId)}/approvals`, {
+    method: 'POST',
+    headers: buildAuthHeaders(devToken),
+    body: JSON.stringify({ decision })
   });
   const data = (await response.json().catch(() => ({}))) as AssistResponse;
   if (!response.ok) throw new ApiHttpError(response.status, data.error);

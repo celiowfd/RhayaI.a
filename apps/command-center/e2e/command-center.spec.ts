@@ -13,6 +13,8 @@ async function send(page: Page, message: string) {
   await page.getByRole('button', { name: /enviar/i }).click();
 }
 
+const approve = (page: Page) => page.getByRole('button', { name: 'Aprovar' });
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
@@ -26,8 +28,19 @@ test('passes axe WCAG 2.2 AA checks and does not scroll sideways', async ({ page
 test('chats with the real local stack', async ({ page }) => {
   await page.getByLabel('Token local de desenvolvimento').fill('rhaya-local-dev');
   await send(page, 'Organizar prioridades');
+  await expect(approve(page)).toBeVisible();
+  await expectAccessible(page);
+  await approve(page).click();
   await expect(page.getByText(/\[CARCHA mock\].*Organizar prioridades/)).toBeVisible();
   await expectAccessible(page);
+});
+
+test('runs nothing when the approval is refused', async ({ page }) => {
+  await page.getByLabel('Token local de desenvolvimento').fill('rhaya-local-dev');
+  await send(page, 'Não executar');
+  await page.getByRole('button', { name: 'Recusar' }).click();
+  await expect(page.locator('#status')).toContainText('nada foi executado');
+  await expect(page.getByText(/\[CARCHA mock\]/)).toHaveCount(0);
 });
 
 test('explains a missing token', async ({ page }) => {
@@ -53,6 +66,9 @@ test('works with the keyboard only', async ({ page }) => {
   await expect(page.getByLabel('Mensagem para a RHAYA')).toBeFocused();
   await page.keyboard.type('Pelo teclado');
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(approve(page)).toBeVisible();
+  await approve(page).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText(/\[CARCHA mock\].*Pelo teclado/)).toBeVisible();
 });

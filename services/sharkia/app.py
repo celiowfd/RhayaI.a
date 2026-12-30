@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 import uvicorn
 
 from services.sharkia.gateway import ModelGateway, create_model_gateway
@@ -30,6 +30,7 @@ class OrchestrateRequest(BaseModel):
     capability: str = Field(min_length=1, max_length=MAX_ID_LENGTH)
     message: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH)
     context: dict[str, Any] | None = None
+    approved: StrictBool = False
 
     @field_validator("message")
     @classmethod
@@ -53,6 +54,10 @@ def _check_internal_token(provided: str | None, expected_token: str | None) -> b
     return hmac.compare_digest(expected_token.encode("utf-8"), provided.encode("utf-8"))
 
 
+def _requires_approval(gateway: ModelGateway) -> bool:
+    return gateway.external or os.getenv("RHAYA_APPROVAL_POLICY") == "always"
+
+
 def orchestrate(
     payload: dict[str, Any],
     correlation_id: str = "sharkia-local",
@@ -69,6 +74,22 @@ def orchestrate(
         return 403, {"error": "capability_denied", "correlation_id": corr}
 
     active_gateway = gateway or create_model_gateway()
+    # Policy: a message only leaves the machine after its owner approved that request.
+    if not parsed.approved and _requires_approval(active_gateway):
+        return 200, {
+            "task_id": parsed.request_id,
+            "status": "WAITING_APPROVAL",
+            "orchestrator": "SHARKIA",
+            "agent": "CARCHA",
+            "requires_approval": True,
+            "message": (
+                "Sua mensagem será enviada a um modelo externo (Anthropic) e pode gerar custo. Confirmar?"
+                if active_gateway.external
+                else "Confirme para executar esta solicitação."
+            ),
+            "result": {},
+            "correlation_id": corr,
+        }
     result = active_gateway.generate(message=parsed.message, request_id=parsed.request_id)
     return 200, {
         "task_id": parsed.request_id,
@@ -99,6 +120,9 @@ def create_sharkia_app(
     """Create a FastAPI SHARKIA instance with strict request, auth, and policy boundaries."""
     expected_token = os.getenv("SHARKIA_INTERNAL_TOKEN") if internal_token is None else internal_token
     active_gateway = gateway or create_model_gateway()
+    if active_gateway.external and not expected_token:
+        # Without it any local process could claim approval and spend money.
+        raise RuntimeError("SHARKIA_INTERNAL_TOKEN is required for an external model provider")
     service = FastAPI(title="SHARKIA CORE", version="0.2.0", docs_url=None, redoc_url=None)
 
     @service.exception_handler(RequestValidationError)

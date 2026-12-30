@@ -1,10 +1,12 @@
 import { FormEvent, useState } from 'react';
 import {
   ApiHttpError,
+  decideApproval,
   ensureActiveVoiceSession,
   formatAssistantLabel,
   postAssist,
-  resolveApiErrorMessage
+  resolveApiErrorMessage,
+  type AssistResponse
 } from './api';
 
 interface ChatMessage {
@@ -50,6 +52,7 @@ export function App() {
   const [statusText, setStatusText] = useState('Pronta para conversar');
   const [statusIsError, setStatusIsError] = useState(false);
   const [sending, setSending] = useState(false);
+  const [pendingApproval, setPendingApproval] = useState<{ taskId: string; prompt: string } | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [sessionLabel, setSessionLabel] = useState('(sessão não iniciada · sem microfone físico)');
@@ -77,11 +80,11 @@ export function App() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || sending) return;
+    if (!text || sending || pendingApproval) return;
 
     setSending(true);
     setStatusIsError(false);
-    setStatusText('Consultando SHARKIA / mock CARCHA...');
+    setStatusText('Consultando SHARKIA...');
     setMessages((prev) => [
       ...prev,
       { id: crypto.randomUUID(), role: 'user', text, label: 'Você · agora' }
@@ -89,23 +92,56 @@ export function App() {
     setDraft('');
 
     try {
-      const data = await postAssist(text, devToken);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          role: 'assistant',
-          text: data.result?.message ?? '',
-          label: formatAssistantLabel(data)
-        }
-      ]);
-      setStatusText('Resposta mock recebida com sucesso');
+      showReply(await postAssist(text, devToken));
     } catch (error) {
-      setStatusIsError(true);
-      if (error instanceof ApiHttpError) {
-        setStatusText(error.message);
-      } else {
-        setStatusText('Não foi possível conectar à API local em 127.0.0.1:8787.');
+      showError(error);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function showReply(data: AssistResponse) {
+    if (data.status === 'WAITING_APPROVAL' && data.task_id && data.approval) {
+      setPendingApproval({ taskId: data.task_id, prompt: data.approval.prompt });
+      setStatusText('Aguardando sua aprovação');
+      return;
+    }
+    if (data.status === 'CANCELLED') {
+      setStatusText('Solicitação cancelada; nada foi executado');
+      return;
+    }
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        text: data.result?.message ?? '',
+        label: formatAssistantLabel(data)
+      }
+    ]);
+    setStatusText('Resposta recebida com sucesso');
+  }
+
+  function showError(error: unknown) {
+    setStatusIsError(true);
+    setStatusText(
+      error instanceof ApiHttpError ? error.message : 'Não foi possível conectar à API local em 127.0.0.1:8787.'
+    );
+  }
+
+  async function handleApproval(decision: 'approve' | 'reject') {
+    if (!pendingApproval || sending) return;
+    setSending(true);
+    setStatusIsError(false);
+    setStatusText(decision === 'approve' ? 'Executando...' : 'Cancelando...');
+    try {
+      showReply(await decideApproval(pendingApproval.taskId, decision, devToken));
+      setPendingApproval(null);
+    } catch (error) {
+      showError(error);
+      // A conflict means this approval can no longer be used; other errors may be retried.
+      if (error instanceof ApiHttpError && error.status !== 401 && error.status !== 429) {
+        setPendingApproval(null);
       }
     } finally {
       setSending(false);
@@ -163,8 +199,8 @@ export function App() {
       <section className="workspace" aria-label="Conversa com RHAYA">
         <div className="demo-banner" role="status">
           <span>DEMO LOCAL</span>
-          Esta interface consulta a API Node (127.0.0.1:8787) e o SHARKIA FastAPI (127.0.0.1:8788 /
-          mock CARCHA). Nenhuma ação externa é executada.
+          Esta interface consulta a API Node (127.0.0.1:8787) e o SHARKIA FastAPI (127.0.0.1:8788).
+          O padrão é o mock CARCHA; um modelo externo só recebe uma mensagem depois da sua aprovação.
         </div>
 
         <div className="session-bar">
@@ -205,6 +241,20 @@ export function App() {
           ))}
         </div>
 
+        {pendingApproval && (
+          <div className="approval" role="group" aria-labelledby="approval-prompt">
+            <p id="approval-prompt">{pendingApproval.prompt}</p>
+            <div className="approval-actions">
+              <button type="button" disabled={sending} onClick={() => void handleApproval('approve')}>
+                Aprovar
+              </button>
+              <button type="button" disabled={sending} onClick={() => void handleApproval('reject')}>
+                Recusar
+              </button>
+            </div>
+          </div>
+        )}
+
         <form id="chat-form" className="composer" onSubmit={(event) => void handleSubmit(event)}>
           <label className="sr-only" htmlFor="message">
             Mensagem para a RHAYA
@@ -223,7 +273,7 @@ export function App() {
             <span id="status" className={`status${statusIsError ? ' error' : ''}`} role="status">
               {statusText}
             </span>
-            <button type="submit" disabled={sending}>
+            <button type="submit" disabled={sending || pendingApproval !== null}>
               Enviar <span aria-hidden="true">-&gt;</span>
             </button>
           </div>

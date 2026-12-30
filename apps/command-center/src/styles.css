@@ -168,3 +168,26 @@ button:disabled { cursor: wait; background: #2c395e; color: var(--rhaya-silver-l
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+.approval {
+  margin: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #42d9f5;
+  border-radius: 12px;
+}
+
+.approval-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.approval-actions button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid #42d9f5;
+  border-radius: 8px;
+  background: #101629;
+  color: #ffffff;
+  cursor: pointer;
+}

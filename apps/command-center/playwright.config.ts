@@ -18,7 +18,8 @@ export default defineConfig({
     {
       command: 'node scripts/run-python.mjs -m services.sharkia.app',
       cwd: root,
-      env: { PORT: '18788' },
+      // Every request asks for approval, so the suite exercises the whole flow with the mock.
+      env: { PORT: '18788', RHAYA_APPROVAL_POLICY: 'always' },
       url: `${SHARKIA}/health`
     },
     {

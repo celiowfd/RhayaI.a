@@ -2,13 +2,14 @@
 
 from dataclasses import dataclass
 import os
-from typing import Protocol
+from typing import Any, Protocol
 
 
 class ModelProvider(Protocol):
     name: str
+    external: bool  # True when the message leaves this machine.
 
-    def generate(self, *, message: str, request_id: str) -> dict[str, str]: ...
+    def generate(self, *, message: str, request_id: str) -> dict[str, Any]: ...
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,7 @@ class MockCarchaProvider:
     """Deterministic local mock provider representing CARCHA without external LLM calls."""
 
     name = "mock-carcha"
+    external = False
 
     def __init__(self, limits: GatewayLimits | None = None):
         self.limits = limits or GatewayLimits()
@@ -45,17 +47,21 @@ class ModelGateway:
     def __init__(self, provider: ModelProvider):
         self.provider = provider
 
-    def generate(self, *, message: str, request_id: str) -> dict[str, str]:
+    @property
+    def external(self) -> bool:
+        return self.provider.external
+
+    def generate(self, *, message: str, request_id: str) -> dict[str, Any]:
         return self.provider.generate(message=message, request_id=request_id)
 
 
-def create_model_gateway(
-    provider_name: str | None = None,
-    endpoint: str | None = None,
-) -> ModelGateway:
+def create_model_gateway(provider_name: str | None = None) -> ModelGateway:
     selected = (provider_name or os.getenv("RHAYA_LLM_PROVIDER") or "mock-carcha").strip()
     if selected == "mock-carcha":
         return ModelGateway(MockCarchaProvider())
-    if not endpoint:
-        raise ValueError(f"gateway_not_configured:{selected}")
-    raise ValueError(f"unsupported_gateway_provider:{selected}")
+    if selected == "claude":
+        # Imported only when opted in, so the mock path never needs the SDK.
+        from services.sharkia.claude_provider import ClaudeProvider
+
+        return ModelGateway(ClaudeProvider(fallback=MockCarchaProvider()))
+    raise ValueError(f"gateway_not_configured:{selected}")

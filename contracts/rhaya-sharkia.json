@@ -10,6 +10,7 @@
     "workspace": { "type": "string", "minLength": 1, "maxLength": 128 },
     "capability": { "type": "string", "enum": ["assist:mock"] },
     "message": { "type": "string", "minLength": 1, "maxLength": 10000 },
-    "context": { "type": "object", "additionalProperties": false }
+    "context": { "type": "object", "additionalProperties": false },
+    "approved": { "type": "boolean" }
   }
 }

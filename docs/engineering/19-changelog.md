@@ -31,3 +31,9 @@
 - Preservação do roadmap M0–M10 e SHARKIA como orquestrador único.
 - Registro de PRIME como mascote/escudeiro separado do conceito de Skill Prime.
 - Inclusão de documentação viva de engenharia, hosting, Skills, Obsidian e prompts operacionais.
+
+## 2026-12-30 — branch `feat/m2-stack-ts-fastapi`
+
+- Corrige cancelamento, expiração de sessão, escopo de memória, `request_id` e limite de corpo.
+- Adiciona aprovação de tarefas, adaptador Claude opt-in (`ADR-003`) e E2E com acessibilidade.
+- Atualiza Vitest 5 e jsdom 31 (`npm audit`: 0); Node mínimo passa a 22.22.

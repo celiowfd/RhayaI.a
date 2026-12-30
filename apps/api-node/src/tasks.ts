@@ -29,6 +29,8 @@ export interface TaskAudit {
   updated_at: string;
   history: TaskState[];
   cancelled_by?: string;
+  approved_by?: string;
+  rejected_by?: string;
 }
 
 export interface TaskRecord {
@@ -41,8 +43,19 @@ export interface TaskRecord {
   agent: string | null;
   result: Record<string, unknown> | null;
   error: string | null;
+  approval?: { prompt: string; expires_at: string };
   audit: TaskAudit;
 }
+
+/** What has to be replayed once an approval arrives. Never exposed through the task record. */
+export interface PendingInput {
+  message: string;
+  context?: Record<string, unknown>;
+}
+
+export type ApprovalOutcome =
+  | { error: 'not_found' | 'not_waiting_approval' | 'approval_expired' }
+  | { error?: undefined; task: TaskRecord; input: PendingInput };
 
 export interface BeginTaskInput {
   requestId: string;
@@ -66,8 +79,54 @@ function payloadFingerprint(message: string, context?: Record<string, unknown>):
 }
 
 /** Create an isolated in-memory M2 task store with ownership and idempotency checks. */
-export function createTaskStore() {
+export function createTaskStore({ approvalTtlMs = 5 * 60 * 1000 }: { approvalTtlMs?: number } = {}) {
   const tasks = new Map<string, TaskRecord>();
+  const pending = new Map<string, PendingInput>();
+
+  function move(task: TaskRecord, status: TaskState): void {
+    task.status = status;
+    task.audit.updated_at = new Date().toISOString();
+    task.audit.history.push(status);
+    if (status !== 'WAITING_APPROVAL') {
+      delete task.approval;
+      pending.delete(task.task_id);
+    }
+  }
+
+  function expireApproval(task: TaskRecord): void {
+    if (task.status === 'WAITING_APPROVAL' && Date.parse(task.approval?.expires_at ?? '') <= Date.now()) {
+      task.error = 'approval_expired';
+      move(task, 'CANCELLED');
+    }
+  }
+
+  function awaitApproval(id: string, subject: string, prompt: string, input: PendingInput): TaskRecord | null {
+    const task = tasks.get(id);
+    if (!task || task.subject !== subject) return null;
+    if (task.status !== 'RUNNING') return task;
+    move(task, 'WAITING_APPROVAL');
+    task.approval = { prompt, expires_at: new Date(Date.now() + approvalTtlMs).toISOString() };
+    pending.set(id, input);
+    return task;
+  }
+
+  /** Consume a pending approval. The state changes before returning, so it can only be used once. */
+  function decideApproval(id: string, subject: string, decision: 'approve' | 'reject'): ApprovalOutcome {
+    const task = tasks.get(id);
+    if (!task || task.subject !== subject) return { error: 'not_found' };
+    expireApproval(task);
+    if (task.error === 'approval_expired') return { error: 'approval_expired' };
+    const input = pending.get(id);
+    if (task.status !== 'WAITING_APPROVAL' || !input) return { error: 'not_waiting_approval' };
+    if (decision === 'approve') {
+      task.audit.approved_by = subject;
+      move(task, 'RUNNING');
+    } else {
+      task.audit.rejected_by = subject;
+      move(task, 'CANCELLED');
+    }
+    return { task, input };
+  }
 
   function beginTask({
     requestId,
@@ -123,12 +182,10 @@ export function createTaskStore() {
     const task = tasks.get(id);
     if (!task || task.subject !== subject) return null;
     if (TERMINAL_STATES.has(task.status)) return task;
-    task.status = 'COMPLETED';
+    move(task, 'COMPLETED');
     task.orchestrator = orchestrator;
     task.agent = agent;
     task.result = result;
-    task.audit.updated_at = new Date().toISOString();
-    task.audit.history.push('COMPLETED');
     return task;
   }
 
@@ -136,10 +193,8 @@ export function createTaskStore() {
     const task = tasks.get(id);
     if (!task || task.subject !== subject) return null;
     if (TERMINAL_STATES.has(task.status)) return task;
-    task.status = 'FAILED';
+    move(task, 'FAILED');
     task.error = errorCode;
-    task.audit.updated_at = new Date().toISOString();
-    task.audit.history.push('FAILED');
     return task;
   }
 
@@ -168,20 +223,19 @@ export function createTaskStore() {
     const task = tasks.get(id);
     if (!task) return null;
     if (subject !== undefined && task.subject !== subject) return null;
+    expireApproval(task);
     return task;
   }
 
   function cancelTask(id: string, subject: string): TaskRecord | null {
     const task = tasks.get(id);
     if (!task || task.subject !== subject || TERMINAL_STATES.has(task.status)) return null;
-    task.status = 'CANCELLED';
+    move(task, 'CANCELLED');
     task.audit.cancelled_by = subject;
-    task.audit.updated_at = new Date().toISOString();
-    task.audit.history.push('CANCELLED');
     return task;
   }
 
-  return { beginTask, completeTask, failTask, createTask, getTask, cancelTask };
+  return { beginTask, awaitApproval, decideApproval, completeTask, failTask, createTask, getTask, cancelTask };
 }
 
 const defaultStore = createTaskStore();

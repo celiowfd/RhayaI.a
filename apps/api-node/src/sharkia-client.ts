@@ -6,6 +6,8 @@ export interface OrchestrateInput {
   message: string;
   context?: Record<string, unknown>;
   correlationId: string;
+  /** Set only after the owner approved this exact request. */
+  approved?: boolean;
 }
 
 export interface SharkiaSuccessData {
@@ -14,6 +16,8 @@ export interface SharkiaSuccessData {
   orchestrator?: string;
   agent?: string;
   result: Record<string, unknown>;
+  /** Present when status is WAITING_APPROVAL. */
+  message?: string;
   correlation_id?: string;
 }
 
@@ -25,6 +29,8 @@ export interface SharkiaClientOptions {
   url?: string;
   internalToken?: string;
   timeoutMs?: number;
+  /** Approved executions may reach a real model, which takes much longer. */
+  approvedTimeoutMs?: number;
 }
 
 /** Local HTTP client boundary from Node Application API to Python SHARKIA CORE. */
@@ -33,6 +39,10 @@ export function createSharkiaClient(options: SharkiaClientOptions = {}) {
   const internalToken = options.internalToken ?? process.env.SHARKIA_INTERNAL_TOKEN ?? '';
   const timeoutMs = Number(options.timeoutMs ?? process.env.SHARKIA_TIMEOUT_MS ?? 3000);
 
+  const approvedTimeoutMs = Number(
+    options.approvedTimeoutMs ?? process.env.SHARKIA_APPROVED_TIMEOUT_MS ?? 65_000
+  );
+
   return async function orchestrateWithSharkia({
     requestId,
     subject,
@@ -40,7 +50,8 @@ export function createSharkiaClient(options: SharkiaClientOptions = {}) {
     capability,
     message,
     context,
-    correlationId
+    correlationId,
+    approved
   }: OrchestrateInput): Promise<SharkiaClientResult> {
     const headers: Record<string, string> = {
       'content-type': 'application/json',
@@ -59,9 +70,10 @@ export function createSharkiaClient(options: SharkiaClientOptions = {}) {
           workspace,
           capability,
           message,
-          ...(context !== undefined ? { context } : {})
+          ...(context !== undefined ? { context } : {}),
+          ...(approved ? { approved: true } : {})
         }),
-        signal: AbortSignal.timeout(timeoutMs)
+        signal: AbortSignal.timeout(approved ? approvedTimeoutMs : timeoutMs)
       });
     } catch (error) {
       const code = error instanceof Error && error.name === 'TimeoutError'
