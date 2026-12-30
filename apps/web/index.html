@@ -10,31 +10,64 @@
   <body>
     <main class="shell">
       <header class="topbar">
-        <div class="brand-lockup"><img src="../../brand/final/logos/rhaya-mark.svg" alt="" /><span>RHAYA</span></div>
-        <span class="connection" aria-label="Status da conexão"><i></i> Local</span>
+        <div class="brand-lockup">
+          <img src="../../brand/final/logos/rhaya-mark.svg" alt="" width="32" height="32" />
+          <span>NEEXUS / RHAYA</span>
+        </div>
+        <span id="connection-badge" class="connection" aria-label="Status da conexão"><i></i> Local M0–M2</span>
       </header>
 
       <section class="hero" aria-labelledby="page-title">
-        <div>
-          <p class="eyebrow">NEEXUS / COMMAND CENTER</p>
+        <div class="hero-copy">
           <h1 id="page-title">Olá, eu sou a RHAYA.</h1>
-          <p class="subtitle">Uma presença clara para organizar ideias, tarefas e próximos passos.</p>
+          <p class="subtitle">Inteligência que entende. Presença que transforma. Assistente local conectada ao orquestrador SHARKIA e ao mock CARCHA com transparência e controle humano.</p>
         </div>
-        <aside class="prime-card" aria-label="PRIME, escudeiro da RHAYA">
-          <img src="../../brand/final/logos/prime-mark.svg" alt="" />
-          <div><strong>PRIME</strong><span>Escudeiro atento</span></div>
-        </aside>
+        <div class="personas">
+          <figure class="rhaya-portrait">
+            <img src="../../brand/final/characters/rhaya-official.jpg" alt="Retrato oficial da assistente RHAYA" width="88" height="88" />
+            <figcaption><strong>RHAYA</strong><span>Assistente principal</span></figcaption>
+          </figure>
+          <aside class="prime-card" aria-label="PRIME, fiel escudeiro da RHAYA">
+            <img src="../../brand/final/logos/prime-mark.svg" alt="Emblema do escudeiro PRIME" width="44" height="44" />
+            <div><strong>PRIME</strong><span>Fiel escudeiro · sem privilégios</span></div>
+          </aside>
+        </div>
       </section>
 
       <section class="workspace" aria-label="Conversa com RHAYA">
-        <div class="demo-banner" role="status"><span>DEMO LOCAL</span> Esta conversa usa o mock SHARKIA. Nenhuma ação externa será executada.</div>
-        <div id="messages" class="messages" aria-live="polite" aria-label="Mensagens da conversa">
-          <article class="message assistant"><div class="avatar">R</div><div><p>Como posso ajudar você hoje?</p><small>RHAYA · agora</small></div></article>
+        <div class="demo-banner" role="status">
+          <span>DEMO LOCAL</span>
+          Esta interface consulta a API Node (127.0.0.1:8787) e o SHARKIA Python (127.0.0.1:8788 / mock CARCHA). Nenhuma ação externa é executada.
         </div>
+
+        <div class="session-bar">
+          <div class="token-field">
+            <label for="dev-token">Token local de desenvolvimento</label>
+            <input id="dev-token" name="dev-token" type="password" autocomplete="off" placeholder="Informe o token local (ex.: rhaya-local-dev)" />
+          </div>
+          <label class="voice-consent" for="voice-consent">
+            <input id="voice-consent" type="checkbox" />
+            Consentimento de voz mockado na sessão <span id="session-state">(sessão não iniciada · sem microfone físico)</span>
+          </label>
+        </div>
+
+        <div id="messages" class="messages" aria-live="polite" aria-label="Mensagens da conversa">
+          <article class="message assistant">
+            <div class="avatar" aria-hidden="true">R</div>
+            <div>
+              <p>Olá! Eu sou RHAYA. Como posso ajudar?</p>
+              <small>RHAYA · pronta</small>
+            </div>
+          </article>
+        </div>
+
         <form id="chat-form" class="composer">
-          <label for="message">Mensagem</label>
+          <label class="sr-only" for="message">Mensagem para a RHAYA</label>
           <textarea id="message" name="message" rows="2" maxlength="10000" placeholder="Escreva uma mensagem para a RHAYA..." required></textarea>
-          <div class="composer-footer"><span id="status" class="status" role="status">Pronta para conversar</span><button type="submit">Enviar <span aria-hidden="true">↗</span></button></div>
+          <div class="composer-footer">
+            <span id="status" class="status" role="status">Pronta para conversar</span>
+            <button type="submit">Enviar <span aria-hidden="true">-&gt;</span></button>
+          </div>
         </form>
       </section>
     </main>

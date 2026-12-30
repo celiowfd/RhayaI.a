@@ -1,28 +1,16 @@
 # M2 — SHARKIA, identidade e primeiro fluxo autorizado
 
-**Estado:** `PLANNED`  
-**Dependência:** M1 aprovado e interface local validada.
+**Atualização:** 2026-12-29 | **Estado:** `IN_PROGRESS` (protótipo local endurecido e verificado; faltam Model Gateway LLM, auth de produção e ADR-002)
 
-## Objetivo
+## Entregue e verificado localmente
 
-Introduzir identidade e autorização server-side, mantendo SHARKIA como único
-orquestrador e impedindo que a UI ou PRIME concedam privilégios.
+- `apps/api-node/src/auth.mjs`: autenticação dev server-side com `timingSafeEqual` e capability checks (`canUse`).
+- `apps/api-node/src/tasks.mjs`: estados `PENDING -> VALIDATING -> RUNNING -> COMPLETED | FAILED | CANCELLED`, idempotência por hash SHA-256 (`409 idempotency_conflict`), ownership anti-IDOR e auditoria.
+- `apps/api-node/src/sharkia-client.mjs` + `services/sharkia/app.py`: integração HTTP local Node -> Python SHARKIA (`POST /internal/orchestrate`), policy allowlist (`assist:mock`), delegação mock para `CARCHA`, token interno opcional e tratamento seguro `503`.
+- `apps/api-node/src/http-utils.mjs` + `server.mjs`: validação estrita de IDs, `415`, `400`, `413`, CORS local restrito (`403` em origem externa), rate limiting (`429`) e proteção contra crashes em JSON malformado.
 
-## Ordem de desenvolvimento
+## Pendente antes do gate G-M2 completo
 
-1. Definir modelo de sessão e identidade.
-2. Definir autorização mínima por capacidade.
-3. Adicionar correlação, idempotência e estados de tarefa.
-4. Implementar gateway interno SHARKIA mockado.
-5. Adicionar testes de acesso permitido, negado e escopo incorreto.
-6. Só depois avaliar provedor de identidade ou persistência.
-
-## Não escopo automático
-
-OAuth real, credenciais, banco gerenciado, provedor externo, ferramentas de
-sistema, execução de shell, MCPs e deploy.
-
-## Gate
-
-M2 só avança para integração externa após contrato, threat model, testes
-negativos e aprovação humana específica.
+- Decidir e aprovar `ADR-002-persistence.md` (SQLite bootstrap vs PostgreSQL + pgvector).
+- Implementar Model Gateway com adapters de LLM reais, budgets/limites e avaliação.
+- Substituir token estático de dev por autenticação real + RBAC/ABAC persistido.

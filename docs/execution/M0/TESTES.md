@@ -1,25 +1,19 @@
 # M0 — Matriz de testes
 
-## Estado atual
+**Atualização:** 2026-12-29
 
-A fundação mínima possui testes Node executados: **2 passaram, 0 falharam,
-exit code 0**. O smoke test local também confirmou `/health=200`, assistência
-mock SHARKIA e rejeição de payload inválido (`400`). A sintaxe Python do
-SHARKIA foi compilada em memória com sucesso. Os testes de aplicação completa
-permanecem `NOT_RUN`.
+## V1 — funcional, integração e contratos
 
-## V1 — funcional e contratos
-
-- Payload válido do fluxo RHAYA → API → SHARKIA → mock CARCHA: `NOT_RUN`.
-- Payload inválido e erros versionados: `NOT_RUN`.
-- Autorização server-side e origem não permitida: `NOT_RUN`.
-- Timeout/falha segura do SHARKIA: `NOT_RUN`.
+- `node --test apps/api-node/test/*.test.mjs`: **21/21 PASS** (`exit code 0`, `979.96 ms`).
+- `python -B -m unittest services/sharkia/test_sharkia.py`: **4/4 PASS** (`exit code 0`, `0.564 s`).
+- Cobertura executada:
+  - Percurso HTTP completo `Node API -> SHARKIA Python -> mock CARCHA` (`http.test.mjs`, `m2-security.test.mjs`).
+  - Timeout/indisponibilidade segura `503 sharkia_unavailable` sem stack trace.
+  - Validação de payload, `415`, `400`, `413`, CORS local vs origem externa bloqueada (`403`).
 
 ## V2 — engenharia e segurança
 
-- Build, lint e typecheck: `NOT_RUN`.
-- SAST, SCA e secret scan: `NOT_RUN`.
-- CSP/CORS/CSRF, IDOR/BOLA e rate limit: `NOT_RUN`.
-- Auditoria de Skills/agentes/open source: `IN_PROGRESS_READ_ONLY`.
-
-Nenhum `NOT_RUN`, `BLOCKED` ou `FAIL` é contado como PASS.
+- `npm run check` (`node --check` em todos os `.mjs`/`.js` + `ast.parse` Python): **PASS** (`exit code 0`).
+- Scan regex de segredos em `apps/`, `services/`, `contracts/`, `brand/`: **0 achados**.
+- Runner `npm test`: corrigido para não travar no import de `server.mjs`.
+- Pendente para stack alvo GTG 3.1: lint dedicado, TypeScript `tsc`, SAST/SCA formal em CI com lockfile após instalação de dependências.

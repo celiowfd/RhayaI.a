@@ -1,15 +1,28 @@
 {
-  "meta": {"brand": "NEEXUS / RHAYA", "version": "0.1.0", "status": "proposed"},
+  "meta": {
+    "brand": "NEEXUS / RHAYA",
+    "version": "1.0.0-gtg3.1",
+    "status": "approved_for_local_baseline"
+  },
   "color": {
-    "ink-950": "#07111F", "ink-900": "#0D1B2A", "slate-500": "#718096",
-    "cloud-50": "#F5F9FC", "aqua-400": "#35E0D0", "violet-400": "#9B8CFF",
-    "amber-300": "#FFD166", "danger-400": "#FF6B7A"
+    "rhaya-violet": "#885BFF",
+    "electric-blue": "#299FFF",
+    "neural-cyan": "#42D9F5",
+    "midnight": "#101629",
+    "deep-purple": "#34205C",
+    "surface": "#171F38",
+    "silver-light": "#D9E2F0",
+    "foreground": "#F4F7FF",
+    "muted": "#AAB8D2",
+    "danger": "#FF6B7A"
   },
   "font": {
     "display": "Space Grotesk, Inter, system-ui, sans-serif",
     "body": "Inter, system-ui, sans-serif",
     "mono": "JetBrains Mono, ui-monospace, monospace"
   },
-  "radius": {"sm": "8px", "md": "14px", "lg": "24px", "pill": "999px"},
-  "shadow": {"glow-aqua": "0 0 32px rgba(53,224,208,.22)", "soft": "0 12px 40px rgba(7,17,31,.18)"}
+  "radius": { "sm": "8px", "md": "14px", "lg": "24px", "pill": "999px" },
+  "shadow": {
+    "soft": "0 12px 32px rgba(0, 0, 0, .42)"
+  }
 }

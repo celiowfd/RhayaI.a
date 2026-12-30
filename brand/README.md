@@ -1,23 +1,18 @@
 # NEEXUS / RHAYA — Brand Kit
 
-Kit visual inicial, editável e pronto para integração no produto.
+Kit visual alinhado ao `BRAND-BOOK.md` e ao `MASTER-PROMPT.md` (GTG 3.1.0).
 
 ## Estrutura
 
-- `final/` — ativos aprovados para integração: SVG, tokens, CSS e guidelines.
-- `final/characters/` — retratos oficiais da personagem RHAYA.
-- `references/conceptual/` — referências conceituais e decisões ainda não homologadas.
-- `applications/` — especificações de aplicação para web, mobile e superfícies do produto.
+- `final/` — ativos aprovados para integração local: SVG, tokens CSS/JSON e diretrizes.
+- `final/characters/rhaya-official.jpg` — retrato oficial da RHAYA (1024×1024).
+- `final/characters/prime-official.png` — referência oficial RHAYA + PRIME tubarão fornecida pelo Product Owner.
+- `references/conceptual/` — referências conceituais não homologadas.
+- `applications/` — especificações para web e mobile.
 
 ## Hierarquia de marca
 
 - **NEEXUS**: ecossistema tecnológico.
-- **RHAYA**: produto e experiência principal.
-- **SHARKIA**: orquestrador invisível de inteligência e ferramentas.
-- **PRIME**: escudeiro/mascote visível, cordial e sem privilégios implícitos.
-
-Status: `PROPOSTA PARA HOMOLOGAÇÃO HUMANA`.
-
-## Ativo oficial
-
-- `final/characters/rhaya-official.jpg` — retrato oficial fornecido pelo responsável pelo projeto, 1024×1024.
+- **RHAYA**: produto e assistente principal.
+- **SHARKIA**: único orquestrador técnico (invisível por padrão).
+- **PRIME**: escudeiro fiel e companheiro visual; sem privilégios implícitos.

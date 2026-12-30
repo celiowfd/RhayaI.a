@@ -1,61 +1,44 @@
-# NEEXUS / RHAYA — Diretrizes Visuais
+# NEEXUS / RHAYA — Diretrizes Visuais (GTG 3.1)
+
+Fonte complementar: `docs/brand/BRAND-BOOK.md`.
 
 ## Ideia central
 
-Tecnologia serena, inteligência clara e companhia confiável. A marca combina
-um campo noturno profundo com sinais luminosos de orientação — precisão sem
-frieza, personalidade sem infantilização.
+Presença humana acolhedora, analítica e tecnológica, combinando fundo noturno
+profundo (`#101629` e `#34205C`) com acentos luminosos violeta, azul elétrico e
+ciano neural.
 
-## Paleta
+## Paleta canônica
 
-| Token | Hex | Uso |
+| Token | Hex | Papel |
 |---|---|---|
-| `ink-950` | `#07111F` | fundo principal |
-| `ink-900` | `#0D1B2A` | superfícies |
-| `slate-500` | `#718096` | texto auxiliar |
-| `cloud-50` | `#F5F9FC` | fundo claro |
-| `aqua-400` | `#35E0D0` | ação e inteligência |
-| `violet-400` | `#9B8CFF` | RHAYA e estados criativos |
-| `amber-300` | `#FFD166` | PRIME e atenção amigável |
-| `danger-400` | `#FF6B7A` | erro e risco |
-
-Proporção recomendada: 70% neutros, 20% aqua/violet, 10% amber.
+| `--rhaya-violet` | `#885BFF` | Marca e ações principais |
+| `--rhaya-electric-blue` | `#299FFF` | Tecnologia e conectividade |
+| `--rhaya-neural-cyan` | `#42D9F5` | Foco, inteligência e estados ativos |
+| `--rhaya-midnight` | `#101629` | Fundo escuro principal |
+| `--rhaya-deep-purple` | `#34205C` | Profundidade e painéis |
+| `--rhaya-silver-light` | `#D9E2F0` | Elementos claros |
+| `--rhaya-text` | `#F4F7FF` | Texto de alta legibilidade |
+| `--rhaya-muted` | `#AAB8D2` | Texto auxiliar |
+| `--rhaya-danger` | `#FF6B7A` | Erros e alertas críticos |
 
 ## Tipografia
 
-- Display: `Space Grotesk`, fallback `Inter`, sans-serif.
-- Interface e texto: `Inter`, fallback system-ui, sans-serif.
-- Dados/código: `JetBrains Mono`, fallback monospace.
-- Não usar mais de duas famílias em uma superfície.
+- Display: `Space Grotesk`, fallback `Inter`, `system-ui`, `sans-serif`.
+- Interface e texto: `Inter`, fallback `system-ui`, `sans-serif`.
+- Dados/código: `JetBrains Mono`, fallback `ui-monospace`, `monospace`.
 
 ## Logos e personagens
 
-- NEEXUS: símbolo de conexão modular; uso institucional/ecossistema.
-- RHAYA: símbolo orbital com núcleo aqua; produto principal.
-- PRIME: escudo arredondado com estrela amber; personagem/companheiro.
-- Preferir versão horizontal em headers e versão compacta em avatar/favicon.
-- Área de proteção mínima: altura do símbolo em todos os lados.
-- Nunca esticar, inclinar, aplicar sombra pesada ou alterar as cores do mestre.
-
-### Retrato oficial da RHAYA
-
-O arquivo `characters/rhaya-official.jpg` é a imagem oficial de referência da
-personagem RHAYA. Usá-lo em perfil, apresentação, onboarding e materiais
-institucionais do produto. Preservar proporção quadrada, rosto e iluminação;
-não aplicar filtros que alterem a identidade visual. Para fundos escuros,
-preferir enquadramento com área de respiro e manter o retrato sem sobreposição
-de texto sobre o rosto.
-
-RHAYA é calma, luminosa, precisa e humana. PRIME é acolhedor, atento e
-protetor; nunca deve parecer autoridade, administrador ou orquestrador.
+- **NEEXUS:** símbolo `N` tecnológico em gradiente violeta → azul → ciano.
+- **RHAYA:** `R` geométrico violeta → azul → ciano; protagonista de voz e UX.
+- **PRIME:** tubarão antropomórfico em armadura grafite com símbolo de infinito
+  luminoso no peito (`characters/prime-official.png` e `logos/prime-mark.svg`).
+  Escudeiro e companheiro visual; nunca substitui RHAYA nem SHARKIA.
+- **Retrato oficial RHAYA:** `characters/rhaya-official.jpg` (1024×1024).
 
 ## Acessibilidade
 
-Texto em `cloud-50` sobre `ink-950`; ações aqua devem ter texto escuro.
-Não comunicar estado apenas por cor; combinar ícone, rótulo ou texto.
-
-## Homologação
-
-Esta versão é uma proposta M0. A aprovação final deve validar contraste,
-legibilidade em tamanhos pequenos, personalidade de PRIME e adequação jurídica
-de marca antes de publicação pública.
+Texto principal `#F4F7FF` sobre `#101629`; validar contraste WCAG 2.2 AA por
+componente. Nunca comunicar estado apenas por cor e nunca criar botões sem
+função real.

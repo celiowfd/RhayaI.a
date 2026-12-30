@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: RHAYA Local API
-  version: 0.1.0
-  description: Contrato M0 local para RHAYA e SHARKIA.
+  version: 0.2.0
+  description: Contrato local M0-M2 (e stubs M3) entre RHAYA Web, Application API Node e SHARKIA Python.
 servers:
   - url: http://127.0.0.1:8787
 paths:
@@ -15,6 +15,15 @@ paths:
   /v1/assist:
     post:
       operationId: assist
+      parameters:
+        - name: x-rhaya-dev-token
+          in: header
+          required: true
+          schema: { type: string, minLength: 1 }
+        - name: x-correlation-id
+          in: header
+          required: false
+          schema: { type: string, minLength: 1, maxLength: 128 }
       requestBody:
         required: true
         content:
@@ -22,14 +31,160 @@ paths:
             schema:
               $ref: '#/components/schemas/AssistRequest'
       responses:
-        '200':
-          description: Resposta mock do SHARKIA
-        '400':
-          description: Payload inválido
-        '413':
-          description: Payload excedeu o limite
-        '415':
-          description: Content-Type não suportado
+        '200': { description: Resposta mock do SHARKIA/CARCHA }
+        '400': { description: Payload ou JSON inválido }
+        '401': { description: Identidade ausente ou inválida }
+        '403': { description: Capacidade não concedida }
+        '409': { description: Conflito de idempotência }
+        '413': { description: Payload excedeu o limite }
+        '415': { description: Content-Type não suportado }
+        '429': { description: Limite de requisições atingido }
+        '503': { description: SHARKIA indisponível ou timeout }
+  /v1/tasks/{taskId}:
+    get:
+      operationId: getTask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: x-rhaya-dev-token
+          in: header
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200': { description: Tarefa autorizada do próprio sujeito }
+        '400': { description: ID inválido }
+        '401': { description: Identidade ausente ou inválida }
+        '403': { description: Capacidade ausente }
+        '404': { description: Tarefa não encontrada ou de outro sujeito }
+  /v1/tasks/{taskId}/cancel:
+    post:
+      operationId: cancelTask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: x-rhaya-dev-token
+          in: header
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200': { description: Tarefa cancelada }
+        '400': { description: ID inválido }
+        '401': { description: Identidade inválida }
+        '403': { description: Capacidade ausente }
+        '409': { description: Tarefa não cancelável }
+  /v1/sessions:
+    post:
+      operationId: createSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id]
+              properties:
+                session_id: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '201': { description: Sessão criada }
+        '400': { description: session_id inválido }
+        '401': { description: Identidade inválida }
+        '403': { description: Capacidade ausente }
+        '409': { description: Sessão já existente }
+  /v1/sessions/{sessionId}:
+    get:
+      operationId: getSession
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '200': { description: Sessão do próprio sujeito }
+        '401': { description: Identidade inválida }
+        '404': { description: Sessão não encontrada }
+  /v1/sessions/{sessionId}/transition:
+    post:
+      operationId: transitionSession
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                state: { type: string, enum: [ACTIVE, PAUSED, ENDED] }
+      responses:
+        '200': { description: Estado atualizado }
+        '404': { description: Sessão não encontrada }
+        '409': { description: Transição inválida ou sessão expirada }
+  /v1/sessions/{sessionId}/voice-consent:
+    post:
+      operationId: updateVoiceConsent
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        '200': { description: Consentimento atualizado }
+        '404': { description: Sessão não encontrada }
+        '409': { description: Sessão encerrada ou expirada }
+  /v1/voice/asr:
+    post:
+      operationId: mockVoiceAsr
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id, type]
+              properties:
+                session_id: { type: string }
+                type: { type: string, enum: [mock-audio] }
+                text: { type: string }
+      responses:
+        '200': { description: Transcrição mockada sem captura de microfone }
+        '403': { description: Consentimento de voz ausente }
+        '404': { description: Sessão não encontrada }
+        '409': { description: Sessão não está ACTIVE }
+  /v1/voice/tts:
+    post:
+      operationId: mockVoiceTts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id, text]
+              properties:
+                session_id: { type: string }
+                text: { type: string, minLength: 1 }
+      responses:
+        '200': { description: Síntese mockada sem áudio gerado }
+        '403': { description: Consentimento de voz ausente }
+        '404': { description: Sessão não encontrada }
+        '409': { description: Sessão não está ACTIVE }
 components:
   schemas:
     AssistRequest:

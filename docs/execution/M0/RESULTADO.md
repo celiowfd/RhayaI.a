@@ -1,25 +1,19 @@
-# M0 — Resultado da execução documental
+# M0 — Resultado da execução
 
-**Estado:** `IMPLEMENTED_UNVERIFIED`
+**Atualização:** 2026-12-29 | **Estado:** `VERIFIED` (fundação local zero-dependências; aguardando `G-M0` humano)
 
 ## Concluído
 
-- Workspace validado.
-- Inventário Git executado.
-- `AGENTS.md` criado.
-- Plano M0 criado.
-- Brand Kit criado e validado estruturalmente.
-- Documentação GTG 3.0 localizada e lida a partir do pacote extraído.
-- `Space_CFWD` localizado para auditoria somente leitura.
-- Documentação canônica reconciliada para `docs/engineering/` e `docs/prompts/`.
-- Fundação mínima criada em `apps/api-node/`, `services/sharkia/` e `contracts/`.
-- Testes Node executados com exit code `0` (2/2 aprovados).
+- Workspace `E:\GITHUB\RhayaI.a` reconciliado para `MASTER-PROMPT.md` **GTG 3.1.0**.
+- Duplicatas, ZIPs e pasta redundante arquivados de forma reversível em `archive/`.
+- Brand System alinhado ao `BRAND-BOOK.md` (`#885BFF`, `#299FFF`, `#42D9F5`, `#101629`, `#34205C`, PRIME tubarão).
+- Fluxo local real integrado: `apps/web` → `apps/api-node` → `services/sharkia` → mock `CARCHA`.
+- Contratos reconciliados em `contracts/openapi.yaml` e `contracts/rhaya-sharkia.json`.
+- `npm run check` (`exit 0`) e `npm test` (`21/21` Node + `4/4` Python, `exit 0`).
 
 ## Pendente
 
-- Reconciliar a árvore documental extraída com a raiz sem duplicidade.
-- Auditoria detalhada de licenças, hashes, scripts e permissões do `Space_CFWD`.
-- Verificação autorizada de Hostinger e Obsidian.
-- Implementação de código e testes.
-- Gate humano de implementação.
-- Auditoria segmentada completa do `Space_CFWD`.
+- Gate humano `G-M0` formal sobre o diff reconciliado.
+- Auditoria segmentada e decisão sobre `Space_CFWD` (permanece `NOT_IMPORTED`).
+- Verificação autorizada de Obsidian (`SYNC_PENDING`) e Hostinger (`UNKNOWN`).
+- Migração futura para stack alvo `React + Vite + TS` e `FastAPI` quando autorizada.

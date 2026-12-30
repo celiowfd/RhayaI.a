@@ -1,11 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "RHAYA to SHARKIA request",
+  "title": "Application API to SHARKIA CORE internal orchestrate request",
   "type": "object",
   "additionalProperties": false,
-  "required": ["request_id", "message"],
+  "required": ["request_id", "subject", "capability", "message"],
   "properties": {
     "request_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "subject": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "workspace": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "capability": { "type": "string", "enum": ["assist:mock"] },
     "message": { "type": "string", "minLength": 1, "maxLength": 10000 },
     "context": { "type": "object", "additionalProperties": false }
   }

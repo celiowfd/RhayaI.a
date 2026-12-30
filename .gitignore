@@ -1,0 +1,15 @@
+.impeccable/hook.cache.json
+.impeccable/config.local.json
+node_modules/
+dist/
+.vite/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db

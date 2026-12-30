@@ -1,21 +1,15 @@
 # M0 — Gate humano
 
-**Estado:** `M0_LOCAL_VALIDATED / M1_GATE_PENDING`
+**Atualização:** 2026-12-30 | **Estado:** `HUMAN_APPROVED` (baseline local M0)
 
-O planejamento documental foi aprovado. A implementação de código permanece
-bloqueada até aprovação específica vinculada a um diff de implementação,
-contratos, testes e rollback.
+A fundação local M0 foi reconciliada sob **GTG 3.1.0**, validada ponta a ponta
+entre API Node e SHARKIA Python (mock CARCHA) e homologada pelo responsável em
+2026-12-30 antes da migração de stack.
 
-A fundação local M0 foi criada e validada com testes Node, smoke test HTTP e
-revisão de segurança local. Isso não equivale a homologação de produção.
+## Decisões registradas
 
-## Próxima aprovação necessária
-
-Autorizar separadamente:
-
-1. Reconciliação final da documentação para a estrutura canônica da raiz.
-2. Auditoria detalhada do repositório de Skills.
-3. Criação da fundação técnica RHAYA/SHARKIA.
-
-Sem essa aprovação, não instalar dependências, ativar agentes, executar scripts
-de terceiros, configurar serviços ou publicar qualquer artefato.
+1. Reconciliação documental e arquivamento reversível em `archive/` homologados.
+2. Fundação local M0 (`G-M0`) aprovada com `npm run check` (`exit 0`) e
+   `npm test` (`21/21` Node + `4/4` Python, `exit 0`).
+3. Autorizada a instalação local de dependências da stack alvo (`React + Vite + TS`
+   e `FastAPI`) em ambiente do projeto (sem instalação global nem deploy).

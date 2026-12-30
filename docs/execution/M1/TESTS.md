@@ -1,19 +1,15 @@
-# M1 — Plano de testes
+# M1 — Testes e resultado do protótipo local
 
-## V1
+**Atualização:** 2026-12-29 | **Estado:** `VERIFIED` (protótipo HTML/CSS/JS local; pendente stack React/Vite/TS e `G-M1`)
 
-- Renderizar estado inicial e identidade RHAYA.
-- Enviar mensagem válida e exibir resposta mock.
-- Rejeitar mensagem vazia e excedente.
-- Exibir falha de API sem stack trace.
-- Marcar claramente respostas demo/mock.
+## Verificado
 
-## V2
+- `apps/api-node/test/web-ui.test.mjs`: valida helpers puros, rótulo `SHARKIA/CARCHA (mock)`, mensagens de erro sem vazamento, `lang="pt-BR"`, `aria-live="polite"`, `role="status"`, ausência de `innerHTML` e ausência de tokens dev hardcoded no código público.
+- Tokens e assets atualizados para `BRAND-BOOK.md` (`rhaya-official.jpg`, `rhaya-mark.svg`, `prime-mark.svg`).
+- Controle `#voice-consent` conectado de verdade aos endpoints `/v1/sessions` e `/v1/sessions/:id/voice-consent`.
+- `node --check apps/web/app.js` executado com `exit code 0`.
 
-- Navegação integral por teclado.
-- Labels, foco e anúncio de estado para leitor de tela.
-- Contraste e alvos de toque.
-- Ausência de segredos no bundle.
-- Headers e validações do endpoint preservados.
+## Pendente para G-M1 completo
 
-Estado: `NOT_RUN`; testes serão implementados junto da interface M1.
+- Migrar interface local para `React + Vite + TypeScript` estrito quando autorizado.
+- Testes E2E em navegador real (Playwright) e auditoria WCAG 2.2 AA automatizada/manual em 360px+.
